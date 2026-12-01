@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { generateColumns } from "@/components/inventory/columns";
 import { CreateDialog } from "@/components/inventory/create-dialog";
 import { ImportCsvDialog } from "@/components/inventory/import-csv-dialog";
+import { ImportImagesDialog } from "@/components/inventory/import-images-dialog";
 import { ItemsTable } from "@/components/inventory/items-table";
 import { PrintBarcodeDialog } from "@/components/inventory/print-barcode-dialog";
 import type { ItemRow } from "@/components/inventory/types";
@@ -198,7 +199,7 @@ export function Items() {
 		<Page>
 			<PageHeader>
 				<PageTitle>Items</PageTitle>
-				<PageActions>
+				<PageActions className="flex-wrap sm:justify-end">
 					<Button
 						variant="outline"
 						onClick={() => refetch()}
@@ -215,6 +216,7 @@ export function Items() {
 						disabled={data.items.length === 0}
 					/>
 					<ImportCsvDialog />
+					<ImportImagesDialog />
 					<CreateDialog />
 				</PageActions>
 			</PageHeader>{" "}

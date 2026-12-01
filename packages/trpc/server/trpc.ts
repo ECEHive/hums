@@ -46,9 +46,12 @@ function redactSecretConfigValue(key: unknown, value: unknown): unknown {
 		: value;
 }
 
-// Keeps config secrets (e.g. storage keys, Slack signing secret) out of the
-// audit log.
+// Keeps config secrets (e.g. storage keys, Slack signing secret) and bulky
+// read-only inputs out of the audit log.
 const auditInputRedactors: Record<string, (input: unknown) => unknown> = {
+	"inventory.items.lookupBySkus": (input) => ({
+		skuCount: ((input as { skus?: unknown[] })?.skus ?? []).length,
+	}),
 	"config.setValue": (input) => {
 		const { key, value, ...rest } = (input ?? {}) as Record<string, unknown>;
 		return { ...rest, key, value: redactSecretConfigValue(key, value) };

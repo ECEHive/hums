@@ -30,6 +30,10 @@ import {
 } from "./items/getBySku.route";
 import { importCsvHandler, ZImportCsvSchema } from "./items/importCsv.route";
 import { listItemsHandler, ZListItemsSchema } from "./items/list.route";
+import {
+	lookupBySkusHandler,
+	ZLookupBySkusSchema,
+} from "./items/lookupBySkus.route";
 import { updateItemHandler, ZUpdateItemSchema } from "./items/update.route";
 import { scanUserHandler, ZScanUserSchema } from "./scanUser.route";
 import {
@@ -81,6 +85,10 @@ export const inventoryRouter = router({
 		getBySku: publicProcedure
 			.input(ZGetBySkuItemSchema)
 			.query(getBySkuItemHandler),
+		// A mutation only so 5000 SKUs travel in the body, not the URL.
+		lookupBySkus: permissionProtectedProcedure("inventory.items.update")
+			.input(ZLookupBySkusSchema)
+			.mutation(lookupBySkusHandler),
 		create: permissionProtectedProcedure("inventory.items.create")
 			.input(ZCreateItemSchema)
 			.mutation(createItemHandler),
