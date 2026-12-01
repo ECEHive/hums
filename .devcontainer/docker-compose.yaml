@@ -8,8 +8,11 @@ services:
       - ..:/home/bun/workspace
     depends_on:
       - postgres
+      - garage
     environment:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/hive
+      GARAGE_ADMIN_URL: http://garage:3903
+      GARAGE_ADMIN_TOKEN: hums-dev-garage-admin-token
     command: sleep infinity
 
   postgres:
@@ -23,6 +26,22 @@ services:
     volumes:
       - hums-dev-postgres-data:/var/lib/postgresql/data
 
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: hums-dev-garage
+    restart: unless-stopped
+    environment:
+      GARAGE_RPC_SECRET: "4a1b0c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
+      GARAGE_ADMIN_TOKEN: hums-dev-garage-admin-token
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - hums-dev-garage-meta:/var/lib/garage/meta
+      - hums-dev-garage-data:/var/lib/garage/data
+
 volumes:
   hums-dev-postgres-data:
     name: hums-dev-postgres-data
+  hums-dev-garage-meta:
+    name: hums-dev-garage-meta
+  hums-dev-garage-data:
+    name: hums-dev-garage-data
