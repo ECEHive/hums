@@ -1,4 +1,8 @@
-import { ConfigService } from "@ecehive/features";
+import {
+	ConfigRegistry,
+	ConfigService,
+	REDACTED_PLACEHOLDER,
+} from "@ecehive/features";
 import type { z } from "zod";
 import type { TPermissionProtectedProcedureContext } from "../../trpc";
 import type { ZGetValueSchema } from "./schemas";
@@ -11,5 +15,11 @@ export async function getValueHandler({
 	input: GetValueInput;
 	ctx: TPermissionProtectedProcedureContext;
 }): Promise<unknown> {
-	return await ConfigService.get(input.key);
+	const value = await ConfigService.get(input.key);
+	if (ConfigRegistry.isSensitive(input.key)) {
+		return typeof value === "string" && value.length > 0
+			? REDACTED_PLACEHOLDER
+			: "";
+	}
+	return value;
 }

@@ -1,5 +1,7 @@
 import {
 	Clock as ClockIcon,
+	HardDrive as HardDriveIcon,
+	Image as ImageIcon,
 	Settings as SettingsIcon,
 	Slack as SlackIcon,
 } from "lucide-react";
@@ -14,6 +16,8 @@ import { ConfigField } from "./config-field";
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 	Clock: ClockIcon,
+	HardDrive: HardDriveIcon,
+	Image: ImageIcon,
 	Settings: SettingsIcon,
 	Slack: SlackIcon,
 };

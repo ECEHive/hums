@@ -9,6 +9,7 @@ import { brandingConfig } from "./definitions/branding";
 import { emailConfig } from "./definitions/email";
 import { sessionConfig } from "./definitions/sessions";
 import { slackConfig } from "./definitions/slack";
+import { storageConfig } from "./definitions/storage";
 import { ConfigRegistry } from "./registry";
 
 // Register in the desired order - this controls the display order
@@ -16,3 +17,4 @@ ConfigRegistry.register("sessions", sessionConfig);
 ConfigRegistry.register("emails", emailConfig);
 ConfigRegistry.register("slack", slackConfig);
 ConfigRegistry.register("branding", brandingConfig);
+ConfigRegistry.register("storage", storageConfig);
