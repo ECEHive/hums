@@ -95,8 +95,8 @@ CMD ["bun", "run", "migrate-deploy.ts"]
 # =============================================================================
 FROM base AS server
 
-# Install runtime dependencies
-RUN apk add --no-cache openssl libldap
+# Install runtime dependencies (libheif-tools: heif-dec for iPhone HEIC uploads)
+RUN apk add --no-cache openssl libldap libheif-tools
 
 # Copy production dependencies
 COPY --chown=bun:bun --from=prod-deps /app/node_modules /app/node_modules

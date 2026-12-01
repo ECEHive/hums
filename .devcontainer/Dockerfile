@@ -6,6 +6,7 @@ RUN apt-get update \
     ca-certificates \
     git \
     ldap-utils \
+    libheif-examples \
     && apt-get auto-remove -y \
     && apt-get clean -y \
     && chsh -s $(which bash) bun \
