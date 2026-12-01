@@ -13,6 +13,7 @@ export * from "./credentials";
 export * from "./db/locking";
 export * from "./files/serve-file";
 export * from "./images/process-image";
+export * from "./inventory/item-images";
 export * from "./open-hours";
 export * from "./periods/access";
 export * from "./periods/generate";

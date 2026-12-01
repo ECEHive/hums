@@ -5,6 +5,22 @@ import {
 	publicProcedure,
 	router,
 } from "../../trpc";
+import {
+	attachItemImageHandler,
+	ZAttachItemImageSchema,
+} from "./images/attach.route";
+import {
+	deleteItemImageHandler,
+	ZDeleteItemImageSchema,
+} from "./images/delete.route";
+import {
+	listItemImagesHandler,
+	ZListItemImagesSchema,
+} from "./images/list.route";
+import {
+	reorderItemImagesHandler,
+	ZReorderItemImagesSchema,
+} from "./images/reorder.route";
 import { createItemHandler, ZCreateItemSchema } from "./items/create.route";
 import { deleteItemHandler, ZDeleteItemSchema } from "./items/delete.route";
 import { getItemHandler, ZGetItemSchema } from "./items/get.route";
@@ -77,6 +93,26 @@ export const inventoryRouter = router({
 		delete: permissionProtectedProcedure("inventory.items.delete")
 			.input(ZDeleteItemSchema)
 			.mutation(deleteItemHandler),
+	}),
+
+	// Item Images (uploads arrive via POST /api/inventory/items/:itemId/images)
+	images: router({
+		list: publicProcedure
+			.input(ZListItemImagesSchema)
+			.query(listItemImagesHandler),
+		// Lets the upload route reject callers before reading a 10 MB body.
+		canUpload: permissionProtectedProcedure("inventory.items.update").query(
+			() => true,
+		),
+		attach: permissionProtectedProcedure("inventory.items.update")
+			.input(ZAttachItemImageSchema)
+			.mutation(attachItemImageHandler),
+		delete: permissionProtectedProcedure("inventory.items.update")
+			.input(ZDeleteItemImageSchema)
+			.mutation(deleteItemImageHandler),
+		reorder: permissionProtectedProcedure("inventory.items.update")
+			.input(ZReorderItemImagesSchema)
+			.mutation(reorderItemImagesHandler),
 	}),
 
 	// Transactions
