@@ -174,7 +174,11 @@ export async function bulkRegisterHandler(options: TBulkRegisterOptions) {
 		);
 
 		// Get all schedules for balancing checks
-		const allSchedulesForBalancing = await getAllSchedulesForBalancing(tx);
+		const allSchedulesForBalancing = await getAllSchedulesForBalancing(
+			tx,
+			periodId,
+			[...new Set(validatedSchedules.map((s) => s.shiftTypeId))],
+		);
 
 		// Calculate current requirement progress
 		let currentComparable = 0;
