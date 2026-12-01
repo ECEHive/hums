@@ -12,6 +12,7 @@ export * from "./control";
 export * from "./credentials";
 export * from "./db/locking";
 export * from "./files/serve-file";
+export * from "./files/sweep-orphans";
 export * from "./images/process-image";
 export * from "./inventory/item-images";
 export * from "./open-hours";
