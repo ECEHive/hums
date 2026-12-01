@@ -14,7 +14,8 @@
 		"@ecehive/prisma": "workspace:*",
 		"@ecehive/user-data": "workspace:*",
 		"@js-temporal/polyfill": "^0.5.1",
-		"@trpc/server": "11.8.0"
+		"@trpc/server": "11.8.0",
+		"sharp": "^0.35.6"
 	},
 	"devDependencies": {
 		"@ecehive/config": "workspace:*",
