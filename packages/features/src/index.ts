@@ -11,6 +11,7 @@ export * from "./config";
 export * from "./control";
 export * from "./credentials";
 export * from "./db/locking";
+export * from "./files/serve-file";
 export * from "./images/process-image";
 export * from "./open-hours";
 export * from "./periods/access";
