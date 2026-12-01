@@ -49,6 +49,7 @@ model User {
   controlLogs             ControlLog[]
   credentials             Credential[]
   internalNotes           String?
+  uploadedFiles           File[]
 }
 
 model Role {
@@ -352,6 +353,42 @@ model Item {
   snapshot                    InventorySnapshot?
   transactions                InventoryTransaction[]
   approvalRoles               Role[]                      @relation("ItemApprovalRoles")
+  images                      ItemImage[]
+}
+
+/// An object in Garage. The id doubles as the object key in `bucket`.
+model File {
+  id           String     @id @default(uuid())
+  bucket       String
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  sha256       String
+  isPublic     Boolean    @default(false)
+  uploadedById Int?
+  createdAt    DateTime   @default(now())
+  uploadedBy   User?      @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  itemImage    ItemImage? @relation("ItemImageFile")
+  itemThumb    ItemImage? @relation("ItemImageThumbnail")
+
+  @@index([bucket, createdAt])
+}
+
+model ItemImage {
+  id              String   @id @default(uuid())
+  itemId          String
+  fileId          String   @unique
+  /// ~128px WebP shown in lists and as the gallery's blur-up placeholder
+  thumbnailFileId String   @unique
+  /// 0 is the primary image shown in lists
+  position        Int
+  createdAt       DateTime @default(now())
+  item            Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  file            File     @relation("ItemImageFile", fields: [fileId], references: [id], onDelete: Cascade)
+  thumbnailFile   File     @relation("ItemImageThumbnail", fields: [thumbnailFileId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, position])
 }
 
 model InventoryTransaction {
