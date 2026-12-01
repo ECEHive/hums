@@ -44,6 +44,7 @@ const COLUMN_SHARES: Record<string, number> = {
 };
 // The Edit/Delete buttons only need a fixed sliver of space
 const ACTIONS_WIDTH = 88;
+const IMAGE_WIDTH = 44;
 
 /** Numbers compare as numbers, text naturally ("Bench 2" before "Bench 10"). */
 const naturalSort: SortingFn<ItemRow> = (rowA, rowB, columnId) => {
@@ -165,7 +166,9 @@ export function ItemsTable({
 	const widthOf = (columnId: string) =>
 		columnId === "actions"
 			? ACTIONS_WIDTH
-			: `${((COLUMN_SHARES[columnId] ?? 1) / totalShares) * 100}%`;
+			: columnId === "image"
+				? IMAGE_WIDTH
+				: `${((COLUMN_SHARES[columnId] ?? 1) / totalShares) * 100}%`;
 
 	return (
 		<div className="rounded-md border">

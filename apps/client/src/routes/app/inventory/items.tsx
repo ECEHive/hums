@@ -52,6 +52,7 @@ const BATCH_SIZE = 100;
 
 // Columns people can show or hide. Created is hidden by default since it's rarely useful.
 const TOGGLEABLE_COLUMNS = [
+	{ id: "image", label: "Image" },
 	{ id: "sku", label: "SKU" },
 	{ id: "location", label: "Location" },
 	{ id: "minQuantity", label: "Min Qty" },

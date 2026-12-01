@@ -18,10 +18,17 @@ import {
 } from "@/components/ui/tooltip";
 import { DeleteDialog } from "./delete-dialog";
 import { EditDialog } from "./edit-dialog";
+import { ItemThumbnailCell } from "./item-thumbnail-cell";
 import type { ItemRow } from "./types";
 
 export function generateColumns(): ColumnDef<ItemRow>[] {
 	return [
+		{
+			id: "image",
+			enableSorting: false,
+			header: () => <span className="sr-only">Image</span>,
+			cell: (info) => <ItemThumbnailCell item={info.row.original} />,
+		},
 		{
 			accessorKey: "name",
 			header: "Name",
