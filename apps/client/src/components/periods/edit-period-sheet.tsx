@@ -11,6 +11,7 @@ import {
 // DateField removed in favor of DateRangeSelector
 import DateRangeSelector from "@/components/shared/date-range-selector";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
 	FieldDescription,
 	FieldError,
@@ -57,6 +58,8 @@ const formSchema = z
 		scheduleModifyStart: z.date(),
 		scheduleModifyEnd: z.date(),
 		periodRoleIds: z.array(z.number().int().min(1)),
+		isDefault: z.boolean(),
+		hideUnstaffed: z.boolean(),
 	})
 	.superRefine((data, ctx) => {
 		const hasMin = data.min !== null && data.min !== undefined;
@@ -99,6 +102,8 @@ interface Period {
 	min: number | null;
 	max: number | null;
 	minMaxUnit: z.infer<typeof unitSchema> | null;
+	isDefault: boolean;
+	hideUnstaffed: boolean;
 	roles: Role[];
 }
 
@@ -136,6 +141,8 @@ export function EditPeriodSheet({
 			scheduleModifyStart: Date;
 			scheduleModifyEnd: Date;
 			periodRoleIds: number[];
+			isDefault: boolean;
+			hideUnstaffed: boolean;
 		}) => {
 			return trpc.periods.update.mutate(input);
 		},
@@ -160,6 +167,8 @@ export function EditPeriodSheet({
 			scheduleModifyStart: new Date(period.scheduleModifyStart) as Date | null,
 			scheduleModifyEnd: new Date(period.scheduleModifyEnd) as Date | null,
 			periodRoleIds: period.roles.map((role) => role.id),
+			isDefault: period.isDefault,
+			hideUnstaffed: period.hideUnstaffed,
 		},
 		validators: {
 			onSubmit: formSchema,
@@ -212,6 +221,8 @@ export function EditPeriodSheet({
 					scheduleModifyStart: modifyStartUtc,
 					scheduleModifyEnd: modifyEndUtc,
 					periodRoleIds: value.periodRoleIds,
+					isDefault: value.isDefault,
+					hideUnstaffed: value.hideUnstaffed,
 				});
 				handleSheetChange(false);
 			} catch (err) {
@@ -423,6 +434,57 @@ export function EditPeriodSheet({
 										}}
 										placeholder="Search roles..."
 									/>
+								</div>
+							)}
+						/>
+
+						<form.Field
+							name="isDefault"
+							children={(field) => (
+								<div className="flex flex-row items-start space-x-3 space-y-0 rounded-lg border p-3">
+									<Checkbox
+										id="period-is-default"
+										checked={field.state.value}
+										onCheckedChange={(checked) => field.handleChange(!!checked)}
+									/>
+									<div className="space-y-1 leading-none">
+										<label
+											htmlFor="period-is-default"
+											className="text-sm font-medium cursor-pointer"
+										>
+											Default staffing period
+										</label>
+										<p className="text-sm text-muted-foreground">
+											Shown first on the staffing views when several periods are
+											active. Only one period can be the default; selecting this
+											replaces the current one.
+										</p>
+									</div>
+								</div>
+							)}
+						/>
+
+						<form.Field
+							name="hideUnstaffed"
+							children={(field) => (
+								<div className="flex flex-row items-start space-x-3 space-y-0 rounded-lg border p-3">
+									<Checkbox
+										id="period-hide-unstaffed"
+										checked={field.state.value}
+										onCheckedChange={(checked) => field.handleChange(!!checked)}
+									/>
+									<div className="space-y-1 leading-none">
+										<label
+											htmlFor="period-hide-unstaffed"
+											className="text-sm font-medium cursor-pointer"
+										>
+											Hide unstaffed shifts
+										</label>
+										<p className="text-sm text-muted-foreground">
+											On the staffing views, hide time slots with nobody
+											assigned when this period is selected.
+										</p>
+									</div>
 								</div>
 							)}
 						/>

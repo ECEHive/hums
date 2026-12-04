@@ -18,6 +18,8 @@ export const ZCreateSchema = z
 		scheduleModifyStart: z.date(),
 		scheduleModifyEnd: z.date(),
 		periodRoleIds: z.array(z.number().int().min(1)).default([]),
+		isDefault: z.boolean().default(false),
+		hideUnstaffed: z.boolean().default(false),
 	})
 	.superRefine((data, ctx) => {
 		// Start must be before end
@@ -105,11 +107,21 @@ export async function createHandler(options: TCreateOptions) {
 		scheduleModifyStart,
 		scheduleModifyEnd,
 		periodRoleIds,
+		isDefault,
+		hideUnstaffed,
 	} = options.input;
 
 	const uniqueRoleIds = Array.from(new Set(periodRoleIds ?? []));
 
 	return await prisma.$transaction(async (tx) => {
+		// Only one period can be the default
+		if (isDefault) {
+			await tx.period.updateMany({
+				where: { isDefault: true },
+				data: { isDefault: false },
+			});
+		}
+
 		const inserted = await tx.period.create({
 			data: {
 				name,
@@ -118,6 +130,8 @@ export async function createHandler(options: TCreateOptions) {
 				min: min ?? null,
 				max: max ?? null,
 				minMaxUnit: minMaxUnit ?? null,
+				isDefault,
+				hideUnstaffed,
 				visibleStart,
 				visibleEnd,
 				scheduleSignupStart,
