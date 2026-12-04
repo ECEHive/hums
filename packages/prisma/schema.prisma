@@ -91,6 +91,10 @@ model Period {
   max                 Int?
   min                 Int?
   minMaxUnit          MinMaxUnit?
+  /// The period shown by default on staffing views; at most one period is the default
+  isDefault           Boolean           @default(false)
+  /// Hide time slots with nobody assigned on the staffing views (e.g. for the MPI period)
+  hideUnstaffed       Boolean           @default(false)
   periodExceptions    PeriodException[]
   shiftTypes          ShiftType[]
   roles               Role[]            @relation("PeriodRoles")

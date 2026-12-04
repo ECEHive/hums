@@ -27,6 +27,8 @@ interface ShiftTypeGroup {
 		name: string;
 		location: string;
 	};
+	// The period this shift type belongs to, so views can show one period at a time
+	periodId: number;
 	timeSlots: TimeSlot[];
 }
 
@@ -64,6 +66,7 @@ export async function getCurrentStaffing() {
 							id: true,
 							name: true,
 							location: true,
+							periodId: true,
 						},
 					},
 				},
@@ -105,6 +108,7 @@ export async function getCurrentStaffing() {
 							id: true,
 							name: true,
 							location: true,
+							periodId: true,
 						},
 					},
 				},
@@ -124,7 +128,12 @@ export async function getCurrentStaffing() {
 	const currentByShiftType = new Map<
 		number,
 		{
-			shiftType: { id: number; name: string; location: string };
+			shiftType: {
+				id: number;
+				name: string;
+				location: string;
+				periodId: number;
+			};
 			occurrences: Array<{
 				startTime: Date;
 				endTime: Date;
@@ -184,6 +193,7 @@ export async function getCurrentStaffing() {
 					id: occ.shiftSchedule.shiftType.id,
 					name: occ.shiftSchedule.shiftType.name,
 					location: occ.shiftSchedule.shiftType.location,
+					periodId: occ.shiftSchedule.shiftType.periodId,
 				},
 				occurrences: [
 					{
@@ -249,7 +259,12 @@ export async function getCurrentStaffing() {
 			}))
 			.sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
 		currentShiftGroups.push({
-			shiftType: group.shiftType,
+			shiftType: {
+				id: group.shiftType.id,
+				name: group.shiftType.name,
+				location: group.shiftType.location,
+			},
+			periodId: group.shiftType.periodId,
 			timeSlots,
 		});
 	}
@@ -262,7 +277,12 @@ export async function getCurrentStaffing() {
 	const upcomingByShiftType = new Map<
 		number,
 		{
-			shiftType: { id: number; name: string; location: string };
+			shiftType: {
+				id: number;
+				name: string;
+				location: string;
+				periodId: number;
+			};
 			occurrences: Array<{
 				startTime: Date;
 				endTime: Date;
@@ -302,6 +322,7 @@ export async function getCurrentStaffing() {
 					id: occ.shiftSchedule.shiftType.id,
 					name: occ.shiftSchedule.shiftType.name,
 					location: occ.shiftSchedule.shiftType.location,
+					periodId: occ.shiftSchedule.shiftType.periodId,
 				},
 				occurrences: [
 					{
@@ -367,7 +388,12 @@ export async function getCurrentStaffing() {
 			}))
 			.sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
 		upcomingShiftGroups.push({
-			shiftType: group.shiftType,
+			shiftType: {
+				id: group.shiftType.id,
+				name: group.shiftType.name,
+				location: group.shiftType.location,
+			},
+			periodId: group.shiftType.periodId,
 			timeSlots,
 		});
 	}
@@ -375,7 +401,24 @@ export async function getCurrentStaffing() {
 		a.shiftType.name.localeCompare(b.shiftType.name),
 	);
 
+	// Periods to offer in the staffing view: those running right now, plus any
+	// that still show shifts (e.g. shifts just before/after the period bounds)
+	const referencedPeriodIds = new Set(
+		[...currentShiftGroups, ...upcomingShiftGroups].map((g) => g.periodId),
+	);
+	const periods = await prisma.period.findMany({
+		where: {
+			OR: [
+				{ start: { lte: now }, end: { gte: now } },
+				{ id: { in: Array.from(referencedPeriodIds) } },
+			],
+		},
+		select: { id: true, name: true, isDefault: true, hideUnstaffed: true },
+		orderBy: [{ isDefault: "desc" }, { name: "asc" }],
+	});
+
 	return {
+		periods,
 		currentShiftGroups,
 		upcomingShiftGroups,
 	};

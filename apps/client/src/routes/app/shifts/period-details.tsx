@@ -97,6 +97,8 @@ function PeriodDetail() {
 		min: period.min,
 		max: period.max,
 		minMaxUnit: period.minMaxUnit,
+		isDefault: period.isDefault,
+		hideUnstaffed: period.hideUnstaffed,
 		roles:
 			period.roles?.map((role) => ({ id: role.id, name: role.name })) ?? [],
 	};

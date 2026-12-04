@@ -2,6 +2,7 @@ import { trpc } from "@ecehive/trpc/client";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, Clock, RefreshCw, UserCheck } from "lucide-react";
+import { useState } from "react";
 import {
 	Page,
 	PageDescription,
@@ -17,6 +18,13 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/app/_app/staffing")({
@@ -37,6 +45,8 @@ const statusLabels: Record<AssignedUser["status"], string> = {
 };
 
 function StaffingPage() {
+	// The period the viewer picked; falls back to the default period when unset
+	const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(null);
 	const { data, isPending, isError, isFetching, dataUpdatedAt, refetch } =
 		useQuery({
 			queryKey: ["staffing", "currentStaffing"],
@@ -44,26 +54,53 @@ function StaffingPage() {
 			refetchInterval: 5_000,
 			staleTime: 3_000,
 		});
-	const totalSlots =
-		data?.currentShiftGroups.reduce(
-			(total, group) =>
-				total + group.timeSlots.reduce((sum, slot) => sum + slot.totalSlots, 0),
-			0,
-		) ?? 0;
-	const missingSlots =
-		data?.currentShiftGroups.reduce(
-			(total, group) =>
-				total +
-				group.timeSlots.reduce(
-					(sum, slot) =>
-						sum +
-						slot.emptySlots +
-						slot.assignedUsers.filter((user) => user.status === "missing")
-							.length,
-					0,
-				),
-			0,
-		) ?? 0;
+
+	// Show one period at a time: the viewer's pick, else the default period,
+	// else the first active period
+	const periods = data?.periods ?? [];
+	const activePeriodId =
+		periods.find((p) => p.id === selectedPeriodId)?.id ??
+		periods.find((p) => p.isDefault)?.id ??
+		periods[0]?.id ??
+		null;
+	const hideUnstaffed =
+		periods.find((p) => p.id === activePeriodId)?.hideUnstaffed ?? false;
+	const forSelectedPeriod = (groups: ShiftGroup[]) =>
+		groups
+			.filter(
+				(group) => activePeriodId === null || group.periodId === activePeriodId,
+			)
+			.map((group) =>
+				hideUnstaffed
+					? {
+							...group,
+							timeSlots: group.timeSlots.filter(
+								(slot) => slot.assignedUsers.length > 0,
+							),
+						}
+					: group,
+			)
+			.filter((group) => group.timeSlots.length > 0);
+	const currentGroups = forSelectedPeriod(data?.currentShiftGroups ?? []);
+	const upcomingGroups = forSelectedPeriod(data?.upcomingShiftGroups ?? []);
+
+	const totalSlots = currentGroups.reduce(
+		(total, group) =>
+			total + group.timeSlots.reduce((sum, slot) => sum + slot.totalSlots, 0),
+		0,
+	);
+	const missingSlots = currentGroups.reduce(
+		(total, group) =>
+			total +
+			group.timeSlots.reduce(
+				(sum, slot) =>
+					sum +
+					slot.emptySlots +
+					slot.assignedUsers.filter((user) => user.status === "missing").length,
+				0,
+			),
+		0,
+	);
 
 	return (
 		<Page>
@@ -74,18 +111,37 @@ function StaffingPage() {
 						See who is staffing now and which shifts are coming up.
 					</PageDescription>
 				</div>
-				<div className="flex items-center gap-2 text-xs text-muted-foreground">
-					<RefreshCw
-						aria-hidden="true"
-						className={`h-3 w-3 ${isFetching ? "animate-spin" : ""}`}
-					/>
-					<span>
-						{isFetching
-							? "Updating..."
-							: dataUpdatedAt
-								? `Updated ${formatTime(new Date(dataUpdatedAt))}`
-								: "Waiting for staffing data"}
-					</span>
+				<div className="flex flex-wrap items-center gap-3">
+					{periods.length > 1 && activePeriodId !== null && (
+						<Select
+							value={String(activePeriodId)}
+							onValueChange={(value) => setSelectedPeriodId(Number(value))}
+						>
+							<SelectTrigger className="w-full sm:w-64">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{periods.map((period) => (
+									<SelectItem key={period.id} value={String(period.id)}>
+										{period.name}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					)}
+					<div className="flex items-center gap-2 text-xs text-muted-foreground">
+						<RefreshCw
+							aria-hidden="true"
+							className={`h-3 w-3 ${isFetching ? "animate-spin" : ""}`}
+						/>
+						<span>
+							{isFetching
+								? "Updating..."
+								: dataUpdatedAt
+									? `Updated ${formatTime(new Date(dataUpdatedAt))}`
+									: "Waiting for staffing data"}
+						</span>
+					</div>
 				</div>
 			</PageHeader>
 			{isError && (
@@ -148,8 +204,8 @@ function StaffingPage() {
 							</div>
 						) : (
 							data &&
-							(data.currentShiftGroups.length ? (
-								<ShiftGroups groups={data.currentShiftGroups} />
+							(currentGroups.length ? (
+								<ShiftGroups groups={currentGroups} />
 							) : (
 								<p className="py-8 text-center text-sm text-muted-foreground">
 									No active shifts right now
@@ -159,7 +215,7 @@ function StaffingPage() {
 					</CardContent>
 				</Card>
 			)}
-			{data && data.upcomingShiftGroups.length > 0 && (
+			{data && upcomingGroups.length > 0 && (
 				<Card>
 					<CardHeader>
 						<CardTitle className="flex items-center gap-2 text-base md:text-lg">
@@ -171,7 +227,7 @@ function StaffingPage() {
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<ShiftGroups groups={data.upcomingShiftGroups} />
+						<ShiftGroups groups={upcomingGroups} />
 					</CardContent>
 				</Card>
 			)}

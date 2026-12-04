@@ -20,6 +20,8 @@ export const ZUpdateSchema = z
 		scheduleModifyStart: z.date().optional(),
 		scheduleModifyEnd: z.date().optional(),
 		periodRoleIds: z.array(z.number().int().min(1)).optional(),
+		isDefault: z.boolean().optional(),
+		hideUnstaffed: z.boolean().optional(),
 	})
 	.superRefine((data, ctx) => {
 		// Start must be before end
@@ -94,6 +96,8 @@ export async function updateHandler(options: TUpdateOptions) {
 		scheduleModifyStart,
 		scheduleModifyEnd,
 		periodRoleIds,
+		isDefault,
+		hideUnstaffed,
 	} = options.input;
 
 	const shouldUpdatePeriodRoles = periodRoleIds !== undefined;
@@ -202,10 +206,20 @@ export async function updateHandler(options: TUpdateOptions) {
 	}
 
 	return await prisma.$transaction(async (tx) => {
+		// Only one period can be the default
+		if (isDefault) {
+			await tx.period.updateMany({
+				where: { isDefault: true, id: { not: id } },
+				data: { isDefault: false },
+			});
+		}
+
 		const updated = await tx.period.update({
 			where: { id },
 			data: {
 				...(name !== undefined && { name }),
+				...(isDefault !== undefined && { isDefault }),
+				...(hideUnstaffed !== undefined && { hideUnstaffed }),
 				start: nextStart,
 				end: nextEnd,
 				min: nextMin ?? null,
