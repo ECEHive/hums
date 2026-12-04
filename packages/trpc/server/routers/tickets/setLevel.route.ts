@@ -1,6 +1,7 @@
 import { prisma } from "@ecehive/prisma";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import type { TPermissionProtectedProcedureContext } from "../../trpc";
 
 export const ZSetTicketLevelSchema = z.object({
 	id: z.string().uuid(),
@@ -9,13 +10,15 @@ export const ZSetTicketLevelSchema = z.object({
 });
 
 export async function setTicketLevelHandler({
+	ctx,
 	input,
 }: {
+	ctx: TPermissionProtectedProcedureContext;
 	input: z.infer<typeof ZSetTicketLevelSchema>;
 }) {
 	const ticket = await prisma.ticket.findUnique({
 		where: { id: input.id },
-		select: { ticketType: { select: { usesLevel: true } } },
+		select: { level: true, ticketType: { select: { usesLevel: true } } },
 	});
 
 	if (!ticket) {
@@ -34,7 +37,20 @@ export async function setTicketLevelHandler({
 
 	return prisma.ticket.update({
 		where: { id: input.id },
-		data: { level: input.level },
+		data: {
+			level: input.level,
+			// Only log real changes
+			...(ticket.level !== input.level && {
+				changes: {
+					create: {
+						field: "level",
+						previousValue: ticket.level?.toString() ?? null,
+						newValue: input.level?.toString() ?? null,
+						changedById: ctx.user.id,
+					},
+				},
+			}),
+		},
 		select: { id: true, level: true },
 	});
 }

@@ -441,6 +441,7 @@ enum TicketChangeField {
   handler
   internalNotes
   resolutionNotes
+  level
 }
 
 /// Log of non-status changes made to a ticket (status changes live in TicketStatusHistory)

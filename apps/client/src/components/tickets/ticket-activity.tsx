@@ -1,6 +1,7 @@
 import {
 	CheckCircleIcon,
 	ClockIcon,
+	GaugeIcon,
 	StickyNoteIcon,
 	UserIcon,
 } from "lucide-react";
@@ -26,7 +27,7 @@ type StatusHistoryEntry = {
 
 type ChangeEntry = {
 	id: number;
-	field: "handler" | "internalNotes" | "resolutionNotes";
+	field: "handler" | "internalNotes" | "resolutionNotes" | "level";
 	previousValue: string | null;
 	newValue: string | null;
 	createdAt: Date | string;
@@ -47,6 +48,12 @@ const NOTE_LABELS = {
 	internalNotes: "internal notes",
 	resolutionNotes: "resolution notes",
 } as const;
+
+function describeLevel(previous: string | null, next: string | null) {
+	if (next === null) return `Level cleared (was ${previous ?? "unknown"})`;
+	if (previous === null) return `Level set to ${next}`;
+	return `Level changed from ${previous} to ${next}`;
+}
 
 /** Merged, newest-first timeline of status changes and other ticket edits. */
 export function TicketActivity({
@@ -138,12 +145,15 @@ function StatusRow({
 }
 
 function ChangeRow({ entry, at }: { entry: ChangeEntry; at: Date }) {
-	const isNotes = entry.field !== "handler";
+	const isNotes =
+		entry.field === "internalNotes" || entry.field === "resolutionNotes";
 	return (
 		<Row
 			icon={
 				isNotes ? (
 					<StickyNoteIcon className="h-4 w-4 text-muted-foreground" />
+				) : entry.field === "level" ? (
+					<GaugeIcon className="h-4 w-4 text-muted-foreground" />
 				) : (
 					<UserIcon className="h-4 w-4 text-muted-foreground" />
 				)
@@ -153,7 +163,9 @@ function ChangeRow({ entry, at }: { entry: ChangeEntry; at: Date }) {
 				<span className="text-sm break-words">
 					{entry.field === "handler"
 						? describeAssignment(entry.previousValue, entry.newValue)
-						: `Updated ${NOTE_LABELS[entry.field]}`}
+						: entry.field === "level"
+							? describeLevel(entry.previousValue, entry.newValue)
+							: `Updated ${NOTE_LABELS[entry.field]}`}
 				</span>
 				<span className="text-sm text-muted-foreground">
 					{at.toLocaleString()}
