@@ -53,6 +53,7 @@ import {
 	FieldBuilder,
 	type TicketField,
 } from "@/components/tickets/field-builder";
+import { HandlerSelect } from "@/components/tickets/handler-select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -135,6 +136,7 @@ interface TicketType {
 	isActive: boolean;
 	sortOrder: number;
 	fieldSchema: { fields: TicketField[] } | null;
+	defaultHandlerId: number | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -523,6 +525,7 @@ function TicketTypeSheet({
 	const [color, setColor] = useState("");
 	const [requiresAuth, setRequiresAuth] = useState(false);
 	const [isActive, setIsActive] = useState(true);
+	const [defaultHandlerId, setDefaultHandlerId] = useState<number | null>(null);
 	const [fields, setFields] = useState<TicketField[]>([]);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -539,6 +542,7 @@ function TicketTypeSheet({
 			setColor(ticketType.color ?? "");
 			setRequiresAuth(ticketType.requiresAuth);
 			setIsActive(ticketType.isActive);
+			setDefaultHandlerId(ticketType.defaultHandlerId);
 			setFields(ticketType.fieldSchema?.fields ?? []);
 		} else {
 			setName("");
@@ -547,6 +551,7 @@ function TicketTypeSheet({
 			setColor("");
 			setRequiresAuth(false);
 			setIsActive(true);
+			setDefaultHandlerId(null);
 			setFields([]);
 		}
 		setServerError(null);
@@ -579,6 +584,7 @@ function TicketTypeSheet({
 			color?: string;
 			requiresAuth: boolean;
 			isActive: boolean;
+			defaultHandlerId?: number | null;
 			fieldSchema?: { fields: TicketField[] };
 		}) => {
 			// biome-ignore lint/suspicious/noExplicitAny: freeform input
@@ -604,6 +610,7 @@ function TicketTypeSheet({
 			color?: string | null;
 			requiresAuth?: boolean;
 			isActive?: boolean;
+			defaultHandlerId?: number | null;
 			fieldSchema?: { fields: TicketField[] } | null;
 		}) => {
 			// biome-ignore lint/suspicious/noExplicitAny: freeform input
@@ -695,6 +702,7 @@ function TicketTypeSheet({
 					color: color.trim() || undefined,
 					requiresAuth,
 					isActive,
+					defaultHandlerId,
 					fieldSchema: fields.length > 0 ? { fields } : undefined,
 				});
 			} else if (ticketType) {
@@ -706,6 +714,7 @@ function TicketTypeSheet({
 					color: color.trim() || null,
 					requiresAuth,
 					isActive,
+					defaultHandlerId,
 					fieldSchema: fields.length > 0 ? { fields } : null,
 				});
 			}
@@ -780,6 +789,18 @@ function TicketTypeSheet({
 										placeholder="Request new items for the makerspace inventory..."
 										rows={2}
 									/>
+								</Field>
+
+								<Field>
+									<FieldLabel>Default Assignee</FieldLabel>
+									<HandlerSelect
+										value={defaultHandlerId}
+										onChange={setDefaultHandlerId}
+									/>
+									<FieldDescription>
+										New tickets of this type are automatically assigned to this
+										person, who is notified by email.
+									</FieldDescription>
 								</Field>
 
 								<div className="grid grid-cols-2 gap-4">

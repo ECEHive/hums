@@ -86,6 +86,8 @@ export async function submitTicketHandler({
 			submitterId: (!input.anonymous ? ctx.userId : null) ?? null,
 			submitterEmail: submitter?.email ?? input.submitterEmail ?? null,
 			submitterName: submitter?.name ?? input.submitterName ?? null,
+			// Auto-assign to the ticket type's default handler, if one is set
+			handlerId: ticketType.defaultHandlerId,
 			status: "pending",
 			statusHistory: {
 				create: {
@@ -98,6 +100,12 @@ export async function submitTicketHandler({
 		},
 		include: {
 			ticketType: true,
+			handler: {
+				select: {
+					name: true,
+					email: true,
+				},
+			},
 			submitter: {
 				select: {
 					id: true,
@@ -107,6 +115,21 @@ export async function submitTicketHandler({
 			},
 		},
 	});
+
+	// Let the default handler know a ticket was assigned to them
+	if (ticket.handler?.email) {
+		queueEmail({
+			to: ticket.handler.email,
+			template: "ticket-assignment",
+			data: {
+				ticketId: ticket.id,
+				ticketTypeName: ticketType.name,
+				submitterName: ticket.submitterName ?? "Unknown",
+				assigneeName: ticket.handler.name ?? "there",
+				assignedAt: new Date(),
+			},
+		});
+	}
 
 	// Send confirmation email if we have an email address
 	const recipientEmail = submitter?.email ?? input.submitterEmail;

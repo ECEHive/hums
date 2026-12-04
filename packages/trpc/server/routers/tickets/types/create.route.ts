@@ -2,6 +2,7 @@ import { Prisma, prisma } from "@ecehive/prisma";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { TicketFieldsSchema } from "../schemas";
+import { assertDefaultHandlerExists } from "./assert-default-handler";
 
 export const ZCreateTicketTypeSchema = z.object({
 	name: z
@@ -15,6 +16,7 @@ export const ZCreateTicketTypeSchema = z.object({
 	isActive: z.boolean().default(true),
 	sortOrder: z.number().int().default(0),
 	fieldSchema: TicketFieldsSchema.optional(),
+	defaultHandlerId: z.number().int().nullable().optional(),
 });
 
 export async function createTicketTypeHandler({
@@ -35,6 +37,8 @@ export async function createTicketTypeHandler({
 		}
 	}
 
+	await assertDefaultHandlerExists(input.defaultHandlerId);
+
 	return prisma.ticketType.create({
 		data: {
 			name: input.name,
@@ -44,6 +48,7 @@ export async function createTicketTypeHandler({
 			requiresAuth: input.requiresAuth,
 			isActive: input.isActive,
 			sortOrder: input.sortOrder,
+			defaultHandlerId: input.defaultHandlerId,
 			fieldSchema: input.fieldSchema
 				? (input.fieldSchema as unknown as Prisma.InputJsonValue)
 				: Prisma.JsonNull,
