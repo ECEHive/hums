@@ -13,6 +13,7 @@ import {
 } from "./get.route";
 import { listTicketsHandler, ZListTicketsSchema } from "./list.route";
 import { listMyTicketsHandler, ZListMyTicketsSchema } from "./listMy.route";
+import { setTicketLevelHandler, ZSetTicketLevelSchema } from "./setLevel.route";
 import { submitTicketHandler, ZSubmitTicketSchema } from "./submit.route";
 import {
 	createTicketTypeHandler,
@@ -91,6 +92,9 @@ export const ticketsRouter = router({
 	assign: permissionProtectedProcedure("tickets.manage")
 		.input(ZAssignTicketSchema)
 		.mutation(assignTicketHandler),
+	setLevel: permissionProtectedProcedure("tickets.manage")
+		.input(ZSetTicketLevelSchema)
+		.mutation(setTicketLevelHandler),
 	updateNotes: permissionProtectedProcedure("tickets.manage")
 		.input(ZUpdateTicketNotesSchema)
 		.mutation(updateTicketNotesHandler),

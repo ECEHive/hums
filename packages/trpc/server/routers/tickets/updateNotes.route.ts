@@ -1,6 +1,7 @@
 import { prisma } from "@ecehive/prisma";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import type { TPermissionProtectedProcedureContext } from "../../trpc";
 
 export const ZUpdateTicketNotesSchema = z.object({
 	id: z.string().uuid(),
@@ -9,8 +10,10 @@ export const ZUpdateTicketNotesSchema = z.object({
 });
 
 export async function updateTicketNotesHandler({
+	ctx,
 	input,
 }: {
+	ctx: TPermissionProtectedProcedureContext;
 	input: z.infer<typeof ZUpdateTicketNotesSchema>;
 }) {
 	const ticket = await prisma.ticket.findUnique({
@@ -37,9 +40,28 @@ export async function updateTicketNotesHandler({
 		updateData.resolutionNotes = input.resolutionNotes;
 	}
 
+	// Only log fields whose value actually changed
+	const changes = (["internalNotes", "resolutionNotes"] as const).flatMap(
+		(field) => {
+			const next = updateData[field];
+			if (next === undefined || next === ticket[field]) return [];
+			return [
+				{
+					field,
+					previousValue: ticket[field],
+					newValue: next,
+					changedById: ctx.user.id,
+				},
+			];
+		},
+	);
+
 	return prisma.ticket.update({
 		where: { id: input.id },
-		data: updateData,
+		data: {
+			...updateData,
+			...(changes.length > 0 && { changes: { create: changes } }),
+		},
 		include: {
 			ticketType: true,
 			submitter: {

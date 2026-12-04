@@ -70,6 +70,7 @@ export async function listTicketsHandler({
 						name: true,
 						icon: true,
 						color: true,
+						usesLevel: true,
 					},
 				},
 				submitter: {

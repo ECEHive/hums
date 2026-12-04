@@ -132,6 +132,7 @@ interface TicketType {
 	icon: string | null;
 	color: string | null;
 	requiresAuth: boolean;
+	usesLevel: boolean;
 	isActive: boolean;
 	sortOrder: number;
 	fieldSchema: { fields: TicketField[] } | null;
@@ -522,6 +523,7 @@ function TicketTypeSheet({
 	const [icon, setIcon] = useState("tag");
 	const [color, setColor] = useState("");
 	const [requiresAuth, setRequiresAuth] = useState(false);
+	const [usesLevel, setUsesLevel] = useState(false);
 	const [isActive, setIsActive] = useState(true);
 	const [fields, setFields] = useState<TicketField[]>([]);
 	const [isSubmitting, setIsSubmitting] = useState(false);
@@ -538,6 +540,7 @@ function TicketTypeSheet({
 			setIcon(ticketType.icon ?? "tag");
 			setColor(ticketType.color ?? "");
 			setRequiresAuth(ticketType.requiresAuth);
+			setUsesLevel(ticketType.usesLevel);
 			setIsActive(ticketType.isActive);
 			setFields(ticketType.fieldSchema?.fields ?? []);
 		} else {
@@ -546,6 +549,7 @@ function TicketTypeSheet({
 			setIcon("tag");
 			setColor("");
 			setRequiresAuth(false);
+			setUsesLevel(false);
 			setIsActive(true);
 			setFields([]);
 		}
@@ -578,6 +582,7 @@ function TicketTypeSheet({
 			icon?: string;
 			color?: string;
 			requiresAuth: boolean;
+			usesLevel: boolean;
 			isActive: boolean;
 			fieldSchema?: { fields: TicketField[] };
 		}) => {
@@ -603,6 +608,7 @@ function TicketTypeSheet({
 			icon?: string | null;
 			color?: string | null;
 			requiresAuth?: boolean;
+			usesLevel?: boolean;
 			isActive?: boolean;
 			fieldSchema?: { fields: TicketField[] } | null;
 		}) => {
@@ -694,6 +700,7 @@ function TicketTypeSheet({
 					icon: icon || undefined,
 					color: color.trim() || undefined,
 					requiresAuth,
+					usesLevel,
 					isActive,
 					fieldSchema: fields.length > 0 ? { fields } : undefined,
 				});
@@ -705,6 +712,7 @@ function TicketTypeSheet({
 					icon: icon || null,
 					color: color.trim() || null,
 					requiresAuth,
+					usesLevel,
 					isActive,
 					fieldSchema: fields.length > 0 ? { fields } : null,
 				});
@@ -850,6 +858,26 @@ function TicketTypeSheet({
 										</label>
 										<p className="text-sm text-muted-foreground">
 											Users must be logged in to submit this ticket type.
+										</p>
+									</div>
+								</div>
+
+								<div className="flex flex-row items-start space-x-3 space-y-0 rounded-lg border p-3">
+									<Checkbox
+										id="usesLevel"
+										checked={usesLevel}
+										onCheckedChange={(checked) => setUsesLevel(!!checked)}
+									/>
+									<div className="space-y-1 leading-none">
+										<label
+											htmlFor="usesLevel"
+											className="text-sm font-medium cursor-pointer"
+										>
+											Uses Level
+										</label>
+										<p className="text-sm text-muted-foreground">
+											Staff can set a level (0, 1, or 2) on tickets of this
+											type, e.g. for infractions. Submitters never see it.
 										</p>
 									</div>
 								</div>

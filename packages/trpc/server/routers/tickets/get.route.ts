@@ -44,6 +44,17 @@ export async function getTicketHandler({
 				},
 				orderBy: { createdAt: "desc" },
 			},
+			changes: {
+				include: {
+					changedBy: {
+						select: {
+							id: true,
+							name: true,
+						},
+					},
+				},
+				orderBy: { createdAt: "desc" },
+			},
 		},
 	});
 
@@ -73,6 +84,8 @@ export async function getMyTicketHandler({
 			id: input.id,
 			submitterId: ctx.user.id,
 		},
+		// Level is staff-only
+		omit: { level: true },
 		include: {
 			ticketType: true,
 			handler: {
