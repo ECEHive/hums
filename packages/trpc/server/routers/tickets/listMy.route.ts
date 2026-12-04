@@ -42,6 +42,8 @@ export async function listMyTicketsHandler({
 	const [tickets, total] = await Promise.all([
 		prisma.ticket.findMany({
 			where,
+			// Level is staff-only
+			omit: { level: true },
 			include: {
 				ticketType: {
 					select: {

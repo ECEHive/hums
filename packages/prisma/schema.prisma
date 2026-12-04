@@ -385,6 +385,8 @@ model TicketType {
   requiresAuth Boolean  @default(false)
   isActive     Boolean  @default(true)
   sortOrder    Int      @default(0)
+  /// Whether tickets of this type carry an admin-set level (0-2), e.g. infractions
+  usesLevel    Boolean  @default(false)
   fieldSchema  Json
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
@@ -402,6 +404,8 @@ model Ticket {
   handlerId       Int?
   internalNotes   String?
   resolutionNotes String?
+  /// Admin-set severity (0-2) for ticket types with usesLevel; null until set
+  level           Int?
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @default(now()) @updatedAt
   resolvedAt      DateTime?

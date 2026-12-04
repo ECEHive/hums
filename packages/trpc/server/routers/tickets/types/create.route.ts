@@ -12,6 +12,7 @@ export const ZCreateTicketTypeSchema = z.object({
 	icon: z.string().max(50).optional(),
 	color: z.string().max(20).optional(),
 	requiresAuth: z.boolean().default(false),
+	usesLevel: z.boolean().default(false),
 	isActive: z.boolean().default(true),
 	sortOrder: z.number().int().default(0),
 	fieldSchema: TicketFieldsSchema.optional(),
@@ -42,6 +43,7 @@ export async function createTicketTypeHandler({
 			icon: input.icon,
 			color: input.color,
 			requiresAuth: input.requiresAuth,
+			usesLevel: input.usesLevel,
 			isActive: input.isActive,
 			sortOrder: input.sortOrder,
 			fieldSchema: input.fieldSchema

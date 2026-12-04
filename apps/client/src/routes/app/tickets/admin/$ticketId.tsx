@@ -185,6 +185,20 @@ function AdminTicketDetailPage() {
 		},
 	});
 
+	const levelMutation = useMutation({
+		mutationFn: async (level: number | null) => {
+			return await trpc.tickets.setLevel.mutate({ id: ticketId, level });
+		},
+		onSuccess: () => {
+			toast.success("Level updated");
+			queryClient.invalidateQueries({ queryKey: ["admin-ticket", ticketId] });
+			queryClient.invalidateQueries({ queryKey: ["admin-tickets"] });
+		},
+		onError: (error) => {
+			toast.error(`Failed to update level: ${error.message}`);
+		},
+	});
+
 	const updateNotesMutation = useMutation({
 		mutationFn: async ({
 			internalNotes,
@@ -558,6 +572,58 @@ function AdminTicketDetailPage() {
 											</PopoverContent>
 										</Popover>
 									</div>
+
+									{ticket.ticketType.usesLevel && (
+										<>
+											<Separator />
+
+											<div>
+												<label
+													htmlFor="ticketLevel"
+													className="text-sm font-medium mb-2 block"
+												>
+													Level
+												</label>
+												<Select
+													value={ticket.level?.toString() ?? "unset"}
+													onValueChange={(value) =>
+														levelMutation.mutate(
+															value === "unset" ? null : Number(value),
+														)
+													}
+													disabled={levelMutation.isPending}
+												>
+													<SelectTrigger id="ticketLevel">
+														<SelectValue />
+													</SelectTrigger>
+													<SelectContent>
+														<SelectItem value="unset">Not set</SelectItem>
+														<SelectItem value="0">Level 0</SelectItem>
+														<SelectItem value="1">Level 1</SelectItem>
+														<SelectItem value="2">Level 2</SelectItem>
+													</SelectContent>
+												</Select>
+											</div>
+										</>
+									)}
+								</CardContent>
+							</Card>
+						)}
+
+						{/* Level (read-only for staff who can't manage tickets) */}
+						{!canManageTickets && ticket.ticketType.usesLevel && (
+							<Card>
+								<CardHeader>
+									<CardTitle>Level</CardTitle>
+								</CardHeader>
+								<CardContent>
+									{ticket.level === null ? (
+										<span className="text-sm text-muted-foreground">
+											Not set
+										</span>
+									) : (
+										<Badge variant="secondary">Level {ticket.level}</Badge>
+									)}
 								</CardContent>
 							</Card>
 						)}

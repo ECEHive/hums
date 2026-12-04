@@ -10,6 +10,7 @@ export const ZUpdateTicketTypeSchema = z.object({
 	icon: z.string().max(50).optional().nullable(),
 	color: z.string().max(20).optional().nullable(),
 	requiresAuth: z.boolean().optional(),
+	usesLevel: z.boolean().optional(),
 	isActive: z.boolean().optional(),
 	sortOrder: z.number().int().optional(),
 	fieldSchema: TicketFieldsSchema.optional().nullable(),
