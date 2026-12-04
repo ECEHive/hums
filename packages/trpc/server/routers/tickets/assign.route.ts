@@ -2,6 +2,7 @@ import { queueEmail } from "@ecehive/email";
 import { prisma } from "@ecehive/prisma";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import type { TPermissionProtectedProcedureContext } from "../../trpc";
 
 export const ZAssignTicketSchema = z.object({
 	id: z.string().uuid(),
@@ -9,14 +10,19 @@ export const ZAssignTicketSchema = z.object({
 });
 
 export async function assignTicketHandler({
+	ctx,
 	input,
 }: {
+	ctx: TPermissionProtectedProcedureContext;
 	input: z.infer<typeof ZAssignTicketSchema>;
 }) {
 	const ticket = await prisma.ticket.findUnique({
 		where: { id: input.id },
 		include: {
 			ticketType: true,
+			handler: {
+				select: { name: true },
+			},
 			submitter: {
 				select: {
 					id: true,
@@ -58,10 +64,23 @@ export async function assignTicketHandler({
 		}
 	}
 
+	const handlerChanged = ticket.handlerId !== input.handlerId;
+
 	const updatedTicket = await prisma.ticket.update({
 		where: { id: input.id },
 		data: {
 			handlerId: input.handlerId,
+			...(handlerChanged && {
+				changes: {
+					create: {
+						field: "handler",
+						// Names are stored as text so the log survives renames and deletions
+						previousValue: ticket.handler?.name ?? null,
+						newValue: handler?.name ?? null,
+						changedById: ctx.user.id,
+					},
+				},
+			}),
 		},
 		include: {
 			ticketType: true,
