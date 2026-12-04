@@ -39,6 +39,7 @@ model User {
   createdSuspensions      Suspension[]           @relation("SuspensionCreatedBy")
   suspensions             Suspension[]
   handledTickets          Ticket[]               @relation("TicketHandler")
+  defaultHandlerTicketTypes TicketType[]         @relation("TicketTypeDefaultHandler")
   submittedTickets        Ticket[]               @relation("TicketSubmitter")
   ticketStatusChanges     TicketStatusHistory[]  @relation("TicketStatusChangedBy")
   userAgreements          UserAgreement[]
@@ -388,6 +389,10 @@ model TicketType {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
   tickets      Ticket[]
+
+  /// Staff member automatically assigned to new tickets of this type
+  defaultHandlerId Int?
+  defaultHandler   User? @relation("TicketTypeDefaultHandler", fields: [defaultHandlerId], references: [id], onDelete: SetNull)
 }
 
 model Ticket {
