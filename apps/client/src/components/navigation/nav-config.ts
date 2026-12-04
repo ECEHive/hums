@@ -42,6 +42,8 @@ import type { RequiredPermissions } from "@/lib/permissions";
 export type NavItem = {
 	title: string;
 	url: string;
+	/** Optional query params, for entries that share a page but differ by filter */
+	search?: Record<string, string>;
 	icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 	permissions: RequiredPermissions;
 	allowWithShiftAccess?: boolean;

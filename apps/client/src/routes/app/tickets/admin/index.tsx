@@ -1,6 +1,6 @@
 import { trpc } from "@ecehive/trpc/client";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
 	AlertTriangleIcon,
 	Loader2Icon,
@@ -36,12 +36,22 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { clearAdminTicketsMemory } from "@/hooks/use-admin-tickets-memory";
 import { usePaginationInfo } from "@/hooks/use-pagination-info";
 import { usePersistedTableState } from "@/hooks/use-persisted-table-state";
 import { checkPermissions, type RequiredPermissions } from "@/lib/permissions";
 
+type AdminTicketsSearch = {
+	/** Ticket type id to filter by (linked from the sidebar) */
+	type?: number;
+};
+
 export const Route = createFileRoute("/app/tickets/admin/")({
+	validateSearch: (search: Record<string, unknown>): AdminTicketsSearch => {
+		const type = Number(search.type);
+		return Number.isInteger(type) && type > 0 ? { type } : {};
+	},
 	component: () =>
 		RequirePermissions({
 			permissions,
@@ -52,20 +62,24 @@ export const Route = createFileRoute("/app/tickets/admin/")({
 
 export const permissions = ["tickets.view"] as RequiredPermissions;
 
+type AdminTicketsView = "all" | "mine";
+
 type AdminTicketsFilters = {
+	view: AdminTicketsView;
 	status: string;
-	typeId: string;
 	assignment: string;
 };
 
 const DEFAULT_FILTERS: AdminTicketsFilters = {
+	view: "all",
 	status: "all",
-	typeId: "all",
 	assignment: "all",
 };
 
 function AdminTicketsPage() {
 	const authUser = useCurrentUser();
+	const navigate = useNavigate({ from: "/app/tickets/admin/" });
+	const { type: typeParam } = Route.useSearch();
 	const canManageTicketTypes = checkPermissions(authUser, [
 		"tickets.types.manage",
 	]);
@@ -92,8 +106,16 @@ function AdminTicketsPage() {
 		defaultFilters: DEFAULT_FILTERS,
 	});
 
+	const view = filters?.view ?? "all";
 	const statusFilter = filters?.status ?? "all";
-	const typeFilter = filters?.typeId ?? "all";
+	// The ticket type lives in the URL so the sidebar can link straight to it
+	const typeFilter = typeParam ? String(typeParam) : "all";
+	const setTypeFilter = (value: string) => {
+		navigate({
+			search: { type: value === "all" ? undefined : Number(value) },
+			replace: true,
+		});
+	};
 	const assignmentFilter = filters?.assignment ?? "all";
 
 	// Fetch ticket types for filter dropdown
@@ -120,11 +142,15 @@ function AdminTicketsPage() {
 								| "cancelled",
 						],
 			ticketTypeId: typeFilter === "all" ? undefined : Number(typeFilter),
-			unassigned: assignmentFilter === "unassigned" ? true : undefined,
+			handlerId: view === "mine" ? authUser?.id : undefined,
+			unassigned:
+				view === "all" && assignmentFilter === "unassigned" ? true : undefined,
 			limit: pageSize,
 			offset,
 		};
 	}, [
+		authUser?.id,
+		view,
 		debouncedSearch,
 		statusFilter,
 		typeFilter,
@@ -149,7 +175,7 @@ function AdminTicketsPage() {
 		authUser,
 		linkTo: "admin",
 		showSubmitter: true,
-		showHandler: true,
+		showHandler: view === "all",
 	});
 	const { totalPages } = usePaginationInfo({
 		total: data.total,
@@ -161,7 +187,7 @@ function AdminTicketsPage() {
 	const activeFiltersCount =
 		(statusFilter !== "all" ? 1 : 0) +
 		(typeFilter !== "all" ? 1 : 0) +
-		(assignmentFilter !== "all" ? 1 : 0);
+		(view === "all" && assignmentFilter !== "all" ? 1 : 0);
 
 	return (
 		<Page>
@@ -191,6 +217,23 @@ function AdminTicketsPage() {
 			</PageHeader>
 
 			<PageContent>
+				<Tabs
+					value={view}
+					onValueChange={(value) => {
+						setFilters((prev) => ({
+							...DEFAULT_FILTERS,
+							...prev,
+							view: value as AdminTicketsView,
+						}));
+						resetToFirstPage();
+					}}
+				>
+					<TabsList>
+						<TabsTrigger value="all">All Tickets</TabsTrigger>
+						<TabsTrigger value="mine">Assigned To Me</TabsTrigger>
+					</TabsList>
+				</Tabs>
+
 				<TableContainer>
 					<TableToolbar>
 						<TableSearchInput>
@@ -207,7 +250,9 @@ function AdminTicketsPage() {
 							activeFiltersCount={activeFiltersCount}
 							hasActiveFilters={activeFiltersCount > 0}
 							onReset={() => {
-								setFilters(DEFAULT_FILTERS);
+								// Keep the selected tab; only reset the filters
+								setFilters({ ...DEFAULT_FILTERS, view });
+								setTypeFilter("all");
 								resetToFirstPage();
 							}}
 						>
@@ -247,11 +292,7 @@ function AdminTicketsPage() {
 								<Select
 									value={typeFilter}
 									onValueChange={(value) => {
-										setFilters((prev) => ({
-											...DEFAULT_FILTERS,
-											...prev,
-											typeId: value,
-										}));
+										setTypeFilter(value);
 										resetToFirstPage();
 									}}
 								>
@@ -275,30 +316,32 @@ function AdminTicketsPage() {
 								</Select>
 							</FilterField>
 
-							<FilterField
-								label="Assignment"
-								description="Filter by assignment status"
-							>
-								<Select
-									value={assignmentFilter}
-									onValueChange={(value) => {
-										setFilters((prev) => ({
-											...DEFAULT_FILTERS,
-											...prev,
-											assignment: value,
-										}));
-										resetToFirstPage();
-									}}
+							{view === "all" && (
+								<FilterField
+									label="Assignment"
+									description="Filter by assignment status"
 								>
-									<SelectTrigger>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value="all">All</SelectItem>
-										<SelectItem value="unassigned">Unassigned</SelectItem>
-									</SelectContent>
-								</Select>
-							</FilterField>
+									<Select
+										value={assignmentFilter}
+										onValueChange={(value) => {
+											setFilters((prev) => ({
+												...DEFAULT_FILTERS,
+												...prev,
+												assignment: value,
+											}));
+											resetToFirstPage();
+										}}
+									>
+										<SelectTrigger>
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value="all">All</SelectItem>
+											<SelectItem value="unassigned">Unassigned</SelectItem>
+										</SelectContent>
+									</Select>
+								</FilterField>
+							)}
 						</TableFilters>
 					</TableToolbar>
 
@@ -306,8 +349,16 @@ function AdminTicketsPage() {
 						columns={columns}
 						data={data.tickets as Ticket[]}
 						isLoading={isLoading}
-						emptyMessage="No tickets found"
-						emptyDescription="Try adjusting your search or filters"
+						emptyMessage={
+							view === "mine"
+								? "No tickets assigned to you"
+								: "No tickets found"
+						}
+						emptyDescription={
+							view === "mine"
+								? "Tickets assigned to you will show up here"
+								: "Try adjusting your search or filters"
+						}
 						emptyIcon={<AlertTriangleIcon className="size-8" />}
 					/>
 
