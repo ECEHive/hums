@@ -23,6 +23,8 @@ export interface OverviewTimeBlock {
 	total: number;
 	filled: number;
 	schedules: OverviewSchedule[];
+	/** Shift hasn't started yet: show it dashed/gray (assigned count) instead of attendance colors */
+	upcoming?: boolean;
 }
 
 /**

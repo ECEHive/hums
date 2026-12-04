@@ -10,6 +10,7 @@ import {
 	BanIcon,
 	CalendarCheckIcon,
 	CalendarIcon,
+	CalendarSearchIcon,
 	CalendarXIcon,
 	ClipboardListIcon,
 	ClockIcon,
@@ -200,6 +201,13 @@ export const appModules: AppModule[] = [
 						icon: ClockIcon,
 						permissions: { any: ["shift_schedules.list"] },
 						description: "Manage shift schedules",
+					},
+					{
+						title: "Shift History",
+						url: "/app/shifts/history",
+						icon: CalendarSearchIcon,
+						permissions: { any: ["shift_schedules.list"] },
+						description: "Who worked past shifts",
 					},
 					{
 						title: "Schedule Overview",

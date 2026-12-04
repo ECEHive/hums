@@ -5,6 +5,7 @@ import {
 } from "../../trpc";
 import { grantExcuseHandler, ZGrantExcuseSchema } from "./grantExcuse.route";
 import { listForUserHandler, ZListForUserSchema } from "./listForUser.route";
+import { listHistoryHandler, ZListHistorySchema } from "./listHistory.route";
 import { listIssuesHandler, ZListIssuesSchema } from "./listIssues.route";
 import { listMyHandler, ZListMySchema } from "./listMy.route";
 import { markReviewedHandler, ZMarkReviewedSchema } from "./markReviewed.route";
@@ -37,4 +38,7 @@ export const shiftAttendancesRouter = router({
 	markReviewed: permissionProtectedProcedure("shift_attendances.excuse")
 		.input(ZMarkReviewedSchema)
 		.mutation(markReviewedHandler),
+	listHistory: permissionProtectedProcedure("shift_schedules.list")
+		.input(ZListHistorySchema)
+		.query(listHistoryHandler),
 });
