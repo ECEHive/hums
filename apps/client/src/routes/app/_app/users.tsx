@@ -32,7 +32,16 @@ import { CreateDialog } from "@/components/users/create-dialog";
 import { usePaginationInfo } from "@/hooks/use-pagination-info";
 import { usePersistedTableState } from "@/hooks/use-persisted-table-state";
 
+type UsersSearch = {
+	/** Prefills the table search (linked from ticket details) */
+	search?: string;
+};
+
 export const Route = createFileRoute("/app/_app/users")({
+	validateSearch: (search: Record<string, unknown>): UsersSearch =>
+		typeof search.search === "string" && search.search.trim() !== ""
+			? { search: search.search }
+			: {},
 	component: () =>
 		RequirePermissions({
 			permissions,
@@ -68,6 +77,11 @@ function Users() {
 		pageKey: "users",
 		defaultFilters: DEFAULT_FILTERS,
 	});
+
+	const { search: linkedSearch } = Route.useSearch();
+	React.useEffect(() => {
+		if (linkedSearch) setSearch(linkedSearch);
+	}, [linkedSearch, setSearch]);
 
 	const filterRoles = filters?.filterRoles ?? [];
 

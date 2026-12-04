@@ -21,9 +21,11 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { UserSelect } from "@/components/users/user-select";
 import type { TicketField } from "./field-builder";
 
 interface DynamicTicketFormProps {
+	ticketTypeId: number;
 	fields: TicketField[];
 	onSubmit: (data: Record<string, unknown>) => void;
 	isSubmitting?: boolean;
@@ -174,6 +176,14 @@ function buildZodSchema(
 				break;
 			}
 
+			case "user":
+				fieldSchema = z.object({
+					id: z.number(),
+					name: z.string(),
+					email: z.string(),
+				});
+				break;
+
 			default:
 				fieldSchema = z.unknown();
 		}
@@ -251,6 +261,9 @@ function getDefaultValues(fields: TicketField[]): Record<string, unknown> {
 				case "checkboxGroup":
 					defaults[field.id] = [];
 					break;
+				case "user":
+					defaults[field.id] = undefined;
+					break;
 			}
 		}
 	}
@@ -277,6 +290,7 @@ function useDynamicForm(
 				const val = value[field.id];
 				if (
 					val !== undefined &&
+					val !== null &&
 					val !== "" &&
 					!(Array.isArray(val) && val.length === 0)
 				) {
@@ -293,6 +307,7 @@ function useDynamicForm(
 type DynamicFormInstance = ReturnType<typeof useDynamicForm>;
 
 export function DynamicTicketForm({
+	ticketTypeId,
 	fields,
 	onSubmit,
 	isSubmitting = false,
@@ -313,12 +328,14 @@ export function DynamicTicketForm({
 	}
 
 	return (
-		<form
-			className="space-y-4"
-			noValidate
-		>
+		<form className="space-y-4" noValidate>
 			{fields.map((field) => (
-				<DynamicField key={field.id} field={field} form={form} />
+				<DynamicField
+					key={field.id}
+					ticketTypeId={ticketTypeId}
+					field={field}
+					form={form}
+				/>
 			))}
 
 			<div className="grid grid-cols-2 gap-2">
@@ -373,11 +390,12 @@ export function DynamicTicketForm({
 }
 
 interface DynamicFieldProps {
+	ticketTypeId: number;
 	field: TicketField;
 	form: DynamicFormInstance;
 }
 
-function DynamicField({ field, form }: DynamicFieldProps) {
+function DynamicField({ ticketTypeId, field, form }: DynamicFieldProps) {
 	return (
 		<form.Field
 			name={field.id}
@@ -399,7 +417,11 @@ function DynamicField({ field, form }: DynamicFieldProps) {
 							<FieldDescription>{field.description}</FieldDescription>
 						)}
 
-						<FieldInput field={field} formField={formField} />
+						<FieldInput
+							ticketTypeId={ticketTypeId}
+							field={field}
+							formField={formField}
+						/>
 
 						{errors.length > 0 && <FieldError>{errors.join(", ")}</FieldError>}
 					</Field>
@@ -410,6 +432,7 @@ function DynamicField({ field, form }: DynamicFieldProps) {
 }
 
 interface FieldInputProps {
+	ticketTypeId: number;
 	field: TicketField;
 	formField: {
 		state: {
@@ -420,7 +443,7 @@ interface FieldInputProps {
 	};
 }
 
-function FieldInput({ field, formField }: FieldInputProps) {
+function FieldInput({ ticketTypeId, field, formField }: FieldInputProps) {
 	const { state, handleChange, handleBlur } = formField;
 	const value = state.value;
 
@@ -608,6 +631,20 @@ function FieldInput({ field, formField }: FieldInputProps) {
 					field={field}
 					value={Array.isArray(value) ? (value as string[]) : []}
 					onChange={handleChange}
+				/>
+			);
+
+		case "user":
+			return (
+				<UserSelect
+					ticketTypeId={ticketTypeId}
+					value={
+						value && typeof value === "object"
+							? (value as { id: number; name: string; email: string })
+							: null
+					}
+					onChange={(user) => handleChange(user ?? undefined)}
+					placeholder={field.placeholder ?? "Search for a user..."}
 				/>
 			);
 

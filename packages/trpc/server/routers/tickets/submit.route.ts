@@ -6,7 +6,11 @@ import { prisma } from "@ecehive/prisma";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { Context } from "../../context";
-import { TicketFieldsSchema, validateTicketDataDynamic } from "./schemas";
+import {
+	TicketFieldsSchema,
+	type UserFieldValue,
+	validateTicketDataDynamic,
+} from "./schemas";
 
 export const ZSubmitTicketSchema = z.object({
 	ticketTypeId: z.number().int(),
@@ -69,6 +73,26 @@ export async function submitTicketHandler({
 		});
 	}
 
+	// Re-resolve user fields from the database so the stored snapshot can't be forged
+	const ticketData = { ...validation.data };
+	for (const field of fieldSchema?.fields ?? []) {
+		if (field.type !== "user") continue;
+		const selected = ticketData[field.id] as UserFieldValue | undefined;
+		if (!selected) continue;
+
+		const user = await prisma.user.findUnique({
+			where: { id: selected.id },
+			select: { id: true, name: true, email: true },
+		});
+		if (!user) {
+			throw new TRPCError({
+				code: "BAD_REQUEST",
+				message: `Invalid ticket data: ${field.id}: User not found`,
+			});
+		}
+		ticketData[field.id] = user;
+	}
+
 	// Get user info if authenticated
 	console.log(input.anonymous);
 	let submitter = null;
@@ -82,7 +106,7 @@ export async function submitTicketHandler({
 	const ticket = await prisma.ticket.create({
 		data: {
 			ticketTypeId: input.ticketTypeId,
-			data: validation.data as object,
+			data: ticketData as object,
 			submitterId: (!input.anonymous ? ctx.userId : null) ?? null,
 			submitterEmail: submitter?.email ?? input.submitterEmail ?? null,
 			submitterName: submitter?.name ?? input.submitterName ?? null,
@@ -119,7 +143,7 @@ export async function submitTicketHandler({
 				ticketTypeName: ticketType.name,
 				ticketTypeDescription: ticketType.description,
 				submitterName: submitter?.name ?? input.submitterName ?? "there",
-				ticketData: validation.data as Record<string, unknown>,
+				ticketData,
 				submittedAt: ticket.createdAt,
 			},
 		});
@@ -127,11 +151,15 @@ export async function submitTicketHandler({
 
 	// Send to webhook endpoints that are configured to receive tickets
 	const webhookData = Object.fromEntries(
-		Object.entries(validation.data).map(([fieldId, value]) => {
+		Object.entries(ticketData).map(([fieldId, value]) => {
 			const field = fieldSchema?.fields.find(
 				(candidate) => candidate.id === fieldId,
 			);
-			return [field?.label ?? fieldId, value];
+			const displayValue =
+				field?.type === "user"
+					? `${(value as UserFieldValue).name} <${(value as UserFieldValue).email}>`
+					: value;
+			return [field?.label ?? fieldId, displayValue];
 		}),
 	);
 	const ticketSendable: TicketSendable = {

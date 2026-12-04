@@ -1,5 +1,6 @@
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react";
 import * as React from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	Command,
@@ -25,7 +26,22 @@ export type SelectOption<T = string | number> = {
 	description?: string;
 	/** Additional keywords for search matching */
 	keywords?: string[];
+	/** Optional pills displayed next to the label */
+	badges?: string[];
 };
+
+function OptionBadges({ badges }: { badges?: string[] }) {
+	if (!badges || badges.length === 0) return null;
+	return (
+		<span className="flex min-w-0 flex-wrap gap-1">
+			{badges.map((badge) => (
+				<Badge key={badge} variant="secondary" className="text-[10px]">
+					{badge}
+				</Badge>
+			))}
+		</span>
+	);
+}
 
 export type SearchableSelectProps<T = string | number> = {
 	/** Currently selected option */
@@ -101,14 +117,17 @@ export function SearchableSelect<T = string | number>({
 						aria-expanded={open}
 						disabled={disabled}
 						className={cn(
-							"w-full justify-between font-normal",
+							"w-full min-w-0 flex-1 justify-between font-normal",
 							"min-h-10 h-auto py-2",
 							"text-left",
 						)}
 					>
-						<div className="flex-1 min-w-0 truncate">
+						<div className="flex-1 min-w-0 whitespace-normal break-words">
 							{value ? (
-								<span className="truncate">{value.label}</span>
+								<span className="flex min-w-0 flex-col items-start gap-1.5">
+									<span className="break-words">{value.label}</span>
+									<OptionBadges badges={value.badges} />
+								</span>
 							) : (
 								<span className="text-muted-foreground">{placeholder}</span>
 							)}
@@ -154,9 +173,12 @@ export function SearchableSelect<T = string | number>({
 													<span className="mr-2 w-4" />
 												)}
 												<div className="flex flex-col flex-1 min-w-0">
-													<span className="truncate">{option.label}</span>
+													<span className="flex min-w-0 flex-col items-start gap-1">
+														<span className="break-words">{option.label}</span>
+														<OptionBadges badges={option.badges} />
+													</span>
 													{option.description && (
-														<span className="text-xs text-muted-foreground truncate">
+														<span className="text-xs text-muted-foreground break-words">
 															{option.description}
 														</span>
 													)}
@@ -174,7 +196,7 @@ export function SearchableSelect<T = string | number>({
 				<Button
 					variant="outline"
 					size="icon"
-					className="shrink-0"
+					className="h-auto shrink-0 self-stretch"
 					onClick={handleClear}
 					disabled={disabled}
 					aria-label="Clear selection"

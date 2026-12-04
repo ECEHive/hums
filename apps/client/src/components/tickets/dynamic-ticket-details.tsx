@@ -1,5 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import { ExternalLinkIcon, LinkIcon } from "lucide-react";
+import { useAuth } from "@/auth";
 import { Badge } from "@/components/ui/badge";
+import { checkPermissions } from "@/lib/permissions";
 import type { TicketField } from "./field-builder";
 
 interface DynamicTicketDetailsProps {
@@ -182,9 +185,52 @@ function FieldValue({ field, value }: FieldValueProps) {
 			);
 		}
 
+		case "user":
+			return <UserValue value={value} />;
+
 		default:
 			return <p>{String(value)}</p>;
 	}
+}
+
+function UserValue({ value }: { value: unknown }) {
+	const { user: viewer } = useAuth();
+	const user = value as {
+		name?: string;
+		email?: string;
+		roles?: string[];
+	} | null;
+	const canViewUsers = checkPermissions(viewer, ["users.list"]);
+
+	return (
+		<div className="space-y-2">
+			<p>
+				{canViewUsers && user?.email ? (
+					<Link
+						to="/app/users"
+						search={{ search: user.email }}
+						className="text-primary hover:underline"
+					>
+						{user.name}
+					</Link>
+				) : (
+					user?.name
+				)}
+				{user?.email && (
+					<span className="text-muted-foreground"> ({user.email})</span>
+				)}
+			</p>
+			{user?.roles && user.roles.length > 0 && (
+				<div className="flex flex-wrap gap-1">
+					{user.roles.map((role) => (
+						<Badge key={role} variant="secondary">
+							{role}
+						</Badge>
+					))}
+				</div>
+			)}
+		</div>
+	);
 }
 
 // Fallback component for displaying raw data when no field schema is available

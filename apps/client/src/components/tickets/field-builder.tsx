@@ -42,6 +42,7 @@ export const FIELD_TYPES = [
 	{ value: "radio", label: "Radio Buttons" },
 	{ value: "checkbox", label: "Checkbox (Yes/No)" },
 	{ value: "checkboxGroup", label: "Checkbox Group (Multiple)" },
+	{ value: "user", label: "User (Searchable)" },
 ] as const;
 
 export type FieldType = (typeof FIELD_TYPES)[number]["value"];
