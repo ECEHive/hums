@@ -44,6 +44,17 @@ export async function getTicketHandler({
 				},
 				orderBy: { createdAt: "desc" },
 			},
+			changes: {
+				include: {
+					changedBy: {
+						select: {
+							id: true,
+							name: true,
+						},
+					},
+				},
+				orderBy: { createdAt: "desc" },
+			},
 		},
 	});
 

@@ -41,6 +41,7 @@ model User {
   handledTickets          Ticket[]               @relation("TicketHandler")
   submittedTickets        Ticket[]               @relation("TicketSubmitter")
   ticketStatusChanges     TicketStatusHistory[]  @relation("TicketStatusChangedBy")
+  ticketChanges           TicketChange[]         @relation("TicketChangedBy")
   userAgreements          UserAgreement[]
   roles                   Role[]                 @relation("RoleToUser")
   shiftOccurrences        ShiftOccurrence[]      @relation("ShiftOccurrenceToUser")
@@ -408,6 +409,7 @@ model Ticket {
   submitter       User?                 @relation("TicketSubmitter", fields: [submitterId], references: [id])
   ticketType      TicketType            @relation(fields: [ticketTypeId], references: [id])
   statusHistory   TicketStatusHistory[]
+  changes         TicketChange[]
 
   @@index([ticketTypeId])
   @@index([submitterId])
@@ -429,6 +431,27 @@ model TicketStatusHistory {
 
   @@index([ticketId])
   @@index([createdAt])
+}
+
+enum TicketChangeField {
+  handler
+  internalNotes
+  resolutionNotes
+}
+
+/// Log of non-status changes made to a ticket (status changes live in TicketStatusHistory)
+model TicketChange {
+  id            Int               @id @default(autoincrement())
+  ticketId      String
+  field         TicketChangeField
+  previousValue String?
+  newValue      String?
+  changedById   Int?
+  createdAt     DateTime          @default(now())
+  changedBy     User?             @relation("TicketChangedBy", fields: [changedById], references: [id])
+  ticket        Ticket            @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
 }
 
 enum ShiftTypeRoleRequirement {

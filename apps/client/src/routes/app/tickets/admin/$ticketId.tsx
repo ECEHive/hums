@@ -4,10 +4,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
 	AlertTriangleIcon,
 	ArrowLeftIcon,
-	CheckCircleIcon,
 	CheckIcon,
 	ChevronsUpDownIcon,
-	ClockIcon,
 	PackageIcon,
 	SaveIcon,
 	TagIcon,
@@ -18,7 +16,11 @@ import { toast } from "sonner";
 import { RequirePermissions, useCurrentUser } from "@/auth/AuthProvider";
 import { MissingPermissions } from "@/components/guards/missing-permissions";
 import { Page, PageContent, PageHeader, PageTitle } from "@/components/layout";
-import { DynamicTicketDetails, type TicketField } from "@/components/tickets";
+import {
+	DynamicTicketDetails,
+	TicketActivity,
+	type TicketField,
+} from "@/components/tickets";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -398,50 +400,19 @@ function AdminTicketDetailPage() {
 							</CardContent>
 						</Card>
 
-						{/* Status History */}
-						{ticket.statusHistory && ticket.statusHistory.length > 0 && (
+						{/* Activity (status changes and other edits) */}
+						{((ticket.statusHistory?.length ?? 0) > 0 ||
+							(ticket.changes?.length ?? 0) > 0) && (
 							<Card>
 								<CardHeader>
-									<CardTitle>Status History</CardTitle>
+									<CardTitle>Activity</CardTitle>
 								</CardHeader>
 								<CardContent>
-									<div className="space-y-4">
-										{ticket.statusHistory.map((history) => {
-											const historyStyle =
-												statusStyles[history.newStatus] ?? statusStyles.pending;
-											return (
-												<div
-													key={history.id}
-													className="flex items-start gap-4 pb-4 border-b last:border-b-0 last:pb-0"
-												>
-													<div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted">
-														{history.newStatus === "resolved" ||
-														history.newStatus === "closed" ? (
-															<CheckCircleIcon className="h-4 w-4 text-green-500" />
-														) : (
-															<ClockIcon className="h-4 w-4 text-muted-foreground" />
-														)}
-													</div>
-													<div className="flex-1">
-														<div className="flex items-center gap-2">
-															<Badge variant={historyStyle.variant}>
-																{historyStyle.label}
-															</Badge>
-															<span className="text-sm text-muted-foreground">
-																{new Date(history.createdAt).toLocaleString()}
-															</span>
-														</div>
-														<p className="mt-1 text-sm text-muted-foreground">
-															Changed by {history.changedBy?.name ?? "System"}
-														</p>
-														{history.notes && (
-															<p className="mt-1 text-sm">{history.notes}</p>
-														)}
-													</div>
-												</div>
-											);
-										})}
-									</div>
+									<TicketActivity
+										statusHistory={ticket.statusHistory ?? []}
+										changes={ticket.changes ?? []}
+										statusStyles={statusStyles}
+									/>
 								</CardContent>
 							</Card>
 						)}
