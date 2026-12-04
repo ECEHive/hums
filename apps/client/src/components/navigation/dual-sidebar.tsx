@@ -45,6 +45,7 @@ import {
 import { useAppNavigation } from "@/hooks/use-app-navigation";
 import { useGlitchEgg } from "@/hooks/use-glitch-egg";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useModuleNavGroups } from "@/hooks/use-module-nav-groups";
 import { useShiftAccess } from "@/hooks/use-shift-access";
 import { checkPermissions } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -114,6 +115,7 @@ function DesktopSidebar({ showPeriodSelector }: DesktopSidebarProps) {
 
 	const currentModule = getCurrentModule(pathname);
 	const isAdmin = isAdminPath(pathname);
+	const moduleGroups = useModuleNavGroups(currentModule);
 
 	// Filter modules based on permissions
 	const visibleModules = useMemo(() => {
@@ -137,8 +139,8 @@ function DesktopSidebar({ showPeriodSelector }: DesktopSidebarProps) {
 		if (isAdmin) {
 			return adminNavItems;
 		}
-		return currentModule?.groups ?? [];
-	}, [currentModule, isAdmin]);
+		return moduleGroups;
+	}, [moduleGroups, isAdmin]);
 
 	const moduleColor = isAdmin
 		? "text-red-500"
@@ -358,14 +360,15 @@ function MobileSidebar({
 
 	const currentModule = getCurrentModule(pathname);
 	const isAdmin = isAdminPath(pathname);
+	const moduleGroups = useModuleNavGroups(currentModule);
 
 	// Get the navigation groups to display
 	const navGroups = useMemo(() => {
 		if (isAdmin) {
 			return adminNavItems;
 		}
-		return currentModule?.groups ?? [];
-	}, [currentModule, isAdmin]);
+		return moduleGroups;
+	}, [moduleGroups, isAdmin]);
 
 	const moduleColor = isAdmin
 		? "text-red-500"
@@ -450,6 +453,7 @@ function NavGroups({
 	onNavigate,
 }: NavGroupsProps) {
 	const user = useCurrentUser();
+	const { search: currentSearch } = useLocation();
 
 	const canViewItem = (item: NavItem) => {
 		if (item.allowWithShiftAccess && canAccessShifts) {
@@ -458,12 +462,42 @@ function NavGroups({
 		return checkPermissions(user, item.permissions);
 	};
 
+	const normalizePath = (p: string) => p.replace(/\/+$/, "");
+
+	// Items that differ only by query params are active when those params match the URL
+	const matchesSearch = (item: NavItem) => {
+		if (!item.search) return false;
+		const params = (currentSearch ?? {}) as Record<string, unknown>;
+		return (
+			normalizePath(pathname) === normalizePath(item.url) &&
+			Object.entries(item.search).every(
+				([key, value]) => String(params[key]) === value,
+			)
+		);
+	};
+
 	// Collect all visible URLs for active state calculation
 	const allVisibleUrls = useMemo(() => {
 		return groups.flatMap((group) =>
 			group.items.filter(canViewItem).map((item) => item.url),
 		);
 	}, [groups, user, canAccessShifts]);
+
+	const searchItemActive = groups.some((group) =>
+		group.items.filter(canViewItem).some(matchesSearch),
+	);
+
+	const isItemActive = (item: NavItem) => {
+		if (item.search) return matchesSearch(item);
+		// A plain item sharing its page with an active filtered item is not active
+		if (
+			searchItemActive &&
+			normalizePath(pathname) === normalizePath(item.url)
+		) {
+			return false;
+		}
+		return isPathActive(item.url);
+	};
 
 	const isPathActive = (itemUrl: string) => {
 		const normalize = (p: string) => p.replace(/\/+$/, "");
@@ -496,10 +530,10 @@ function NavGroups({
 						)}
 						<div className="space-y-0.5">
 							{visibleItems.map((item) => {
-								const isActive = isPathActive(item.url);
+								const isActive = isItemActive(item);
 								return (
 									<NavItemLink
-										key={item.url}
+										key={`${item.url}?${JSON.stringify(item.search ?? {})}`}
 										item={item}
 										isActive={isActive}
 										onClick={onNavigate}
@@ -545,7 +579,12 @@ function NavItemLink({ item, isActive, onClick }: NavItemLinkProps) {
 	}
 
 	return (
-		<Link to={item.url} className={baseClasses} onClick={onClick}>
+		<Link
+			to={item.url}
+			search={item.search as never}
+			className={baseClasses}
+			onClick={onClick}
+		>
 			<item.icon className="h-4 w-4" />
 			<span className="flex-1">{item.title}</span>
 		</Link>
