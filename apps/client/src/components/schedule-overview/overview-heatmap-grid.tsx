@@ -15,6 +15,12 @@ interface OverviewHeatmapGridProps {
 	blocks: Map<string, OverviewTimeBlock>;
 	selectedBlock: { dayOfWeek: number; timeBlock: number } | null;
 	onSelectBlock: (dayOfWeek: number, timeBlock: number) => void;
+	/** Extra text under each day name, keyed by day of week (e.g. a date) */
+	daySubtitles?: Map<number, string>;
+	/** Accent color per column, keyed by day of week (e.g. a shift type color) */
+	dayColors?: Map<number, string>;
+	/** Show the Today/Now markers. Turn off when not viewing the current week. */
+	showCurrentTime?: boolean;
 }
 
 /**
@@ -138,9 +144,15 @@ export function OverviewHeatmapGrid({
 	blocks,
 	selectedBlock,
 	onSelectBlock,
+	daySubtitles,
+	dayColors,
+	showCurrentTime = true,
 }: OverviewHeatmapGridProps) {
 	const isDarkMode = useIsDarkMode();
-	const currentTime = useCurrentTime();
+	const liveTime = useCurrentTime();
+	const currentTime = showCurrentTime
+		? liveTime
+		: { dayOfWeek: -1, timeMinutes: -1 };
 
 	// Calculate minimum table width
 	const minTableWidth = 80 + visibleDays.length * 120;
@@ -159,26 +171,41 @@ export function OverviewHeatmapGrid({
 									Time
 								</span>
 							</th>
-							{visibleDays.map((day) => (
-								<th
-									key={day.value}
-									className="sticky top-0 z-20 bg-background p-2 border-b"
-								>
-									<div className="text-center py-1">
-										<div className="hidden sm:block text-sm font-semibold">
-											{day.label}
-											{day.value === currentTime.dayOfWeek && (
-												<span className="ml-1 text-xs font-normal text-primary">
-													(Today)
-												</span>
+							{visibleDays.map((day) => {
+								const color = dayColors?.get(day.value);
+								return (
+									<th
+										key={day.value}
+										className="sticky top-0 z-20 bg-background p-2 border-b"
+									>
+										<div
+											className={cn(
+												"text-center py-1",
+												// Outlined in the column's color, like shift blocks elsewhere
+												color && "rounded-lg border-2 px-2 py-2",
+											)}
+											style={color ? { borderColor: color } : undefined}
+										>
+											<div className="hidden sm:block text-sm font-semibold">
+												{day.label}
+												{day.value === currentTime.dayOfWeek && (
+													<span className="ml-1 text-xs font-normal text-primary">
+														(Today)
+													</span>
+												)}
+											</div>
+											<div className="sm:hidden text-sm font-semibold">
+												{day.short}
+											</div>
+											{daySubtitles?.has(day.value) && (
+												<div className="text-xs font-normal text-muted-foreground">
+													{daySubtitles.get(day.value)}
+												</div>
 											)}
 										</div>
-										<div className="sm:hidden text-sm font-semibold">
-											{day.short}
-										</div>
-									</div>
-								</th>
-							))}
+									</th>
+								);
+							})}
 						</tr>
 					</thead>
 					<tbody>
@@ -221,11 +248,18 @@ export function OverviewHeatmapGrid({
 											);
 										}
 
-										const heatmapStyles = getHeatmapStyles(
-											blockData.filled,
-											blockData.total,
-											isDarkMode,
-										);
+										const heatmapStyles = blockData.upcoming
+											? {
+													className:
+														"border-dashed border-muted-foreground/40 bg-muted/20 text-muted-foreground",
+													style: {},
+													ariaLabel: `${blockData.filled} of ${blockData.total} slots assigned (upcoming)`,
+												}
+											: getHeatmapStyles(
+													blockData.filled,
+													blockData.total,
+													isDarkMode,
+												);
 
 										return (
 											<td key={key} className="p-1">
