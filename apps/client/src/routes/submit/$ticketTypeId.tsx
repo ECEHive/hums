@@ -263,6 +263,7 @@ function SubmitTicketFormPage() {
 							</Alert>
 						) : (
 							<DynamicTicketForm
+								ticketTypeId={ticketType.id}
 								fields={fields}
 								onSubmit={(data) => {
 									setServerError(null);

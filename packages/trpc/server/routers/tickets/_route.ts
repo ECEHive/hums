@@ -13,6 +13,7 @@ import {
 } from "./get.route";
 import { listTicketsHandler, ZListTicketsSchema } from "./list.route";
 import { listMyTicketsHandler, ZListMyTicketsSchema } from "./listMy.route";
+import { searchUsersHandler, ZSearchUsersSchema } from "./searchUsers.route";
 import { submitTicketHandler, ZSubmitTicketSchema } from "./submit.route";
 import {
 	createTicketTypeHandler,
@@ -71,6 +72,11 @@ export const ticketsRouter = router({
 	submit: publicProcedure
 		.input(ZSubmitTicketSchema)
 		.mutation(submitTicketHandler),
+
+	// User picker for "user" fields; any logged-in user, limited to ticket types with a user field
+	searchUsers: protectedProcedure
+		.input(ZSearchUsersSchema)
+		.query(searchUsersHandler),
 
 	// My tickets (for logged in users)
 	listMy: protectedProcedure

@@ -34,6 +34,7 @@ export const FieldTypeEnum = z.enum([
 	"radio", // Radio button group
 	"checkbox", // Single checkbox (boolean)
 	"checkboxGroup", // Multiple checkboxes (array)
+	"user", // Searchable user picker (stores a { id, name, email } snapshot)
 ]);
 
 export type FieldType = z.infer<typeof FieldTypeEnum>;
@@ -191,6 +192,24 @@ export const CheckboxGroupFieldSchema = BaseFieldSchema.extend({
 });
 
 /**
+ * User field specific properties
+ */
+export const UserFieldSchema = BaseFieldSchema.extend({
+	type: z.literal("user"),
+});
+
+/**
+ * Value stored for a user field: a snapshot of the selected user
+ */
+export const UserFieldValueSchema = z.object({
+	id: z.number().int().min(1),
+	name: z.string(),
+	email: z.string(),
+});
+
+export type UserFieldValue = z.infer<typeof UserFieldValueSchema>;
+
+/**
  * Union of all field types
  */
 export const TicketFieldSchema = z.discriminatedUnion("type", [
@@ -207,6 +226,7 @@ export const TicketFieldSchema = z.discriminatedUnion("type", [
 	RadioFieldSchema,
 	CheckboxFieldSchema,
 	CheckboxGroupFieldSchema,
+	UserFieldSchema,
 ]);
 
 export type TicketField = z.infer<typeof TicketFieldSchema>;
@@ -375,6 +395,10 @@ export function buildZodSchemaFromFields(fields: TicketField[]): z.ZodSchema {
 				fieldSchema = arraySchema;
 				break;
 			}
+
+			case "user":
+				fieldSchema = UserFieldValueSchema;
+				break;
 
 			default:
 				fieldSchema = z.unknown();
