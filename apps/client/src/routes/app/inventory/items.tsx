@@ -2,7 +2,7 @@ import { trpc } from "@ecehive/trpc/client";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import type { VisibilityState } from "@tanstack/react-table";
-import { Columns3Icon, Loader2Icon, RefreshCcwIcon } from "lucide-react";
+import { Loader2Icon, RefreshCcwIcon } from "lucide-react";
 import React from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { generateColumns } from "@/components/inventory/columns";
@@ -21,17 +21,9 @@ import {
 	TableSearchInput,
 	TableToolbar,
 } from "@/components/layout";
-import { SearchInput } from "@/components/shared";
+import { ColumnsButton, SearchInput } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-	DropdownMenu,
-	DropdownMenuCheckboxItem,
-	DropdownMenuContent,
-	DropdownMenuLabel,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import {
 	Select,
@@ -40,6 +32,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useTableState } from "@/hooks/use-table-state";
 import { checkPermissions } from "@/lib/permissions";
 
@@ -64,35 +57,15 @@ const DEFAULT_HIDDEN: VisibilityState = {
 };
 const COLUMNS_STORAGE_KEY = "inventory-items-visible-columns";
 
-// Remember each person's column choice in their browser
-function loadColumnVisibility(): VisibilityState {
-	try {
-		const saved = localStorage.getItem(COLUMNS_STORAGE_KEY);
-		if (saved) return { ...DEFAULT_HIDDEN, ...JSON.parse(saved) };
-	} catch {
-		// Storage blocked or bad data: use the defaults
-	}
-	return DEFAULT_HIDDEN;
-}
-
 export function Items() {
 	// People who can't edit or delete items don't need the (empty) buttons column
 	const { user } = useAuth();
 	const canManageItems =
 		checkPermissions(user, ["inventory.items.update"]) ||
 		checkPermissions(user, ["inventory.items.delete"]);
+	// Remember each person's column choice in their browser
 	const [columnVisibility, setColumnVisibility] =
-		React.useState<VisibilityState>(loadColumnVisibility);
-	React.useEffect(() => {
-		try {
-			localStorage.setItem(
-				COLUMNS_STORAGE_KEY,
-				JSON.stringify(columnVisibility),
-			);
-		} catch {
-			// Not saved; the choice just won't be remembered
-		}
-	}, [columnVisibility]);
+		useLocalStorage<VisibilityState>(COLUMNS_STORAGE_KEY, DEFAULT_HIDDEN);
 
 	const { search, setSearch, debouncedSearch } = useTableState();
 
@@ -265,34 +238,11 @@ export function Items() {
 									Low quantity
 								</Label>
 							</div>
-							<DropdownMenu>
-								<DropdownMenuTrigger asChild>
-									<Button variant="outline" className="gap-2">
-										<Columns3Icon className="size-4" />
-										Columns
-									</Button>
-								</DropdownMenuTrigger>
-								<DropdownMenuContent align="end" className="w-44">
-									<DropdownMenuLabel>Show columns</DropdownMenuLabel>
-									<DropdownMenuSeparator />
-									{TOGGLEABLE_COLUMNS.map((column) => (
-										<DropdownMenuCheckboxItem
-											key={column.id}
-											checked={columnVisibility[column.id] !== false}
-											// Keep the menu open so several columns can be toggled
-											onSelect={(e) => e.preventDefault()}
-											onCheckedChange={(checked) =>
-												setColumnVisibility((prev) => ({
-													...prev,
-													[column.id]: checked === true,
-												}))
-											}
-										>
-											{column.label}
-										</DropdownMenuCheckboxItem>
-									))}
-								</DropdownMenuContent>
-							</DropdownMenu>
+							<ColumnsButton
+								columns={TOGGLEABLE_COLUMNS}
+								visibility={columnVisibility}
+								onVisibilityChange={setColumnVisibility}
+							/>
 						</div>
 					</TableToolbar>
 
