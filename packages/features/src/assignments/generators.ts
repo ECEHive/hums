@@ -2,11 +2,13 @@ import { TRPCError } from "@trpc/server";
 import type { Transaction } from "../types/transaction";
 
 /**
- * Assign a user to all occurrences of a shift schedule.
+ * Assign a user to the upcoming occurrences of a shift schedule.
  *
- * This function creates shift occurrence assignments for all existing occurrences
- * of the specified shift schedule. It should be called when a user registers
- * for a recurring shift schedule.
+ * This function creates shift occurrence assignments for every occurrence of
+ * the specified shift schedule that hasn't started yet. It should be called
+ * when a user registers for a recurring shift schedule. Occurrences that have
+ * already started are left alone: the user couldn't have worked them, and the
+ * attendance worker would mark them absent.
  *
  * The function intelligently assigns the user to the next available slot for each
  * timestamp. For example, if there are occurrences with slots 0, 1, 2 for a given
@@ -27,7 +29,8 @@ export async function assignUserToScheduleOccurrences(
 	// Users are counted here rather than with _count, which Prisma turns into a
 	// GROUP BY over every occurrence assignment in the database
 	const occurrences = await tx.shiftOccurrence.findMany({
-		where: { shiftScheduleId },
+		// timestamp is the occurrence's start time
+		where: { shiftScheduleId, timestamp: { gt: new Date() } },
 		select: { id: true, timestamp: true, users: { select: { id: true } } },
 		orderBy: { id: "asc" },
 	});
@@ -66,11 +69,12 @@ export async function assignUserToScheduleOccurrences(
 }
 
 /**
- * Remove a user's assignments from all occurrences of a shift schedule.
+ * Remove a user's assignments from the upcoming occurrences of a shift schedule.
  *
- * This function deletes all shift occurrence assignments for the specified
- * user and shift schedule. It should be called when a user unregisters
- * from a recurring shift schedule.
+ * This function deletes the specified user's assignments to occurrences of the
+ * shift schedule that haven't started yet. It should be called when a user
+ * unregisters from a recurring shift schedule. Occurrences that have already
+ * started keep the assignment, so the record of who was on them stays intact.
  *
  * @param tx - The database transaction to use
  * @param shiftScheduleId - The ID of the shift schedule
@@ -82,7 +86,12 @@ export async function unassignUserFromScheduleOccurrences(
 	userId: number,
 ) {
 	const occurrences = await tx.shiftOccurrence.findMany({
-		where: { shiftScheduleId, users: { some: { id: userId } } },
+		where: {
+			shiftScheduleId,
+			users: { some: { id: userId } },
+			// timestamp is the occurrence's start time
+			timestamp: { gt: new Date() },
+		},
 		select: { id: true },
 	});
 
@@ -105,7 +114,7 @@ export async function unassignUserFromScheduleOccurrences(
  * Regenerate occurrence assignments for a shift schedule.
  *
  * This function ensures that all users assigned to a shift schedule
- * are also assigned to all current occurrences of that schedule.
+ * are also assigned to all upcoming occurrences of that schedule.
  * It should be called when occurrences are regenerated.
  *
  * @param tx - The database transaction to use
