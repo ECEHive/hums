@@ -68,9 +68,9 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
 						tabIndex={page === 1 ? -1 : 0}
 					/>
 				</PaginationItem>
-				{getPageNumbers(page, totalPages).map((p) =>
+				{getPageNumbers(page, totalPages).map((p, i) =>
 					p === "ellipsis" ? (
-						<PaginationItem key={p}>
+						<PaginationItem key={i < 2 ? "ellipsis-start" : "ellipsis-end"}>
 							<PaginationEllipsis />
 						</PaginationItem>
 					) : (
