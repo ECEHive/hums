@@ -103,6 +103,11 @@ export const userAttendanceReportConfig: ReportConfig<UserAttendanceReport> = {
 			cell: ({ row }) => row.original.droppedShifts,
 		},
 		{
+			accessorKey: "unexcusedDroppedShifts",
+			header: "Unexcused Drops",
+			cell: ({ row }) => row.original.unexcusedDroppedShifts,
+		},
+		{
 			accessorKey: "droppedWithMakeupShifts",
 			header: "Dropped w/ Makeup",
 			cell: ({ row }) => row.original.droppedWithMakeupShifts,

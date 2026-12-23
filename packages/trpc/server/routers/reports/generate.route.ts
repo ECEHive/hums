@@ -142,6 +142,7 @@ export async function generateHandler(options: TGenerateOptions) {
 		attendances?: Array<{
 			status: string;
 			isExcused: boolean;
+			reviewedAt: Date | null;
 			didArriveLate: boolean;
 			didLeaveEarly: boolean;
 			timeIn: Date | null;
@@ -189,6 +190,7 @@ export async function generateHandler(options: TGenerateOptions) {
 			pastMissedTime: number;
 			pastAttendancePercentage: number;
 			droppedShifts: number;
+			unexcusedDroppedShifts: number;
 			droppedWithMakeupShifts: number;
 			lateLeftEarlyShifts: number;
 		}[];
@@ -200,6 +202,7 @@ export async function generateHandler(options: TGenerateOptions) {
 		let pastAttendedTime = 0;
 		let pastMissedTime = 0;
 		let droppedShifts = 0;
+		let unexcusedDroppedShifts = 0;
 		let droppedWithMakeupShifts = 0;
 		let lateLeftEarlyShifts = 0;
 
@@ -208,6 +211,10 @@ export async function generateHandler(options: TGenerateOptions) {
 
 			if (status === "dropped") {
 				droppedShifts++;
+				// Drops nobody has reviewed yet are pending, not unexcused
+				if (!attendance.isExcused && attendance.reviewedAt) {
+					unexcusedDroppedShifts++;
+				}
 				continue;
 			}
 
@@ -289,6 +296,7 @@ export async function generateHandler(options: TGenerateOptions) {
 			pastAttendedTime,
 			pastMissedTime,
 			droppedShifts,
+			unexcusedDroppedShifts,
 			droppedWithMakeupShifts,
 			lateLeftEarlyShifts,
 			pastAttendancePercentage:

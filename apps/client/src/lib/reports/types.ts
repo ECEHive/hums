@@ -96,6 +96,7 @@ export interface UserAttendanceReport {
 	pastMissedTime: number;
 	pastAttendancePercentage: number;
 	droppedShifts: number;
+	unexcusedDroppedShifts: number;
 	droppedWithMakeupShifts: number;
 	lateLeftEarlyShifts: number;
 }
