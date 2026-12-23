@@ -1,6 +1,7 @@
 import { trpc } from "@ecehive/trpc/client";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import type { VisibilityState } from "@tanstack/react-table";
 import {
 	AlertTriangle,
 	Calendar,
@@ -25,7 +26,7 @@ import {
 } from "@/components/layout";
 import { usePeriod } from "@/components/providers/period-provider";
 import type { Role } from "@/components/roles/role-multiselect";
-import { DataTable } from "@/components/shared";
+import { ColumnsButton, DataTable } from "@/components/shared";
 import DateRangeSelector from "@/components/shared/date-range-selector";
 import {
 	type ShiftType,
@@ -55,6 +56,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 import { checkPermissions, type RequiredPermissions } from "@/lib/permissions";
 import { reportConfigs } from "@/lib/reports/configs";
 import { columnsToExportFormat, exportReport } from "@/lib/reports/export";
@@ -196,6 +198,10 @@ function ReportsPage() {
 
 	// Rows in the order the table shows them (after sorting)
 	const [sortedRows, setSortedRows] = useState<Record<string, unknown>[]>([]);
+
+	// Attendance report columns to show, remembered in each person's browser
+	const [columnVisibility, setColumnVisibility] =
+		useLocalStorage<VisibilityState>("attendance-report-visible-columns", {});
 
 	// Get period data
 	const { data: periodData, isLoading: periodLoading } = useQuery({
@@ -541,6 +547,19 @@ function ReportsPage() {
 		return currentReportConfig?.getColumns() ?? [];
 	}, [selectedReportId, scheduleExportColumns, currentReportConfig]);
 
+	// Columns to show in the table and include in exports
+	const visibleColumns = useMemo(
+		() =>
+			selectedReportId === "user-attendance"
+				? currentColumns.filter(
+						(column) =>
+							!("accessorKey" in column) ||
+							columnVisibility[String(column.accessorKey)] !== false,
+					)
+				: currentColumns,
+		[selectedReportId, currentColumns, columnVisibility],
+	);
+
 	// Handle report generation
 	const handleGenerateReport = useCallback(async () => {
 		setAppliedAttendanceThreshold(attendanceThreshold);
@@ -581,7 +600,7 @@ function ReportsPage() {
 	const handleExportCSV = useCallback(() => {
 		if (sortedRows.length === 0) return;
 
-		const columns = columnsToExportFormat(currentColumns);
+		const columns = columnsToExportFormat(visibleColumns);
 		const filename =
 			selectedReportId === "schedule-export"
 				? `schedule-export-${exportData?.period.name ?? "export"}`
@@ -599,7 +618,7 @@ function ReportsPage() {
 		});
 	}, [
 		sortedRows,
-		currentColumns,
+		visibleColumns,
 		currentReportConfig,
 		periodData?.period?.name,
 		selectedReportId,
@@ -610,7 +629,7 @@ function ReportsPage() {
 	const handleExportHTML = useCallback(() => {
 		if (sortedRows.length === 0) return;
 
-		const columns = columnsToExportFormat(currentColumns);
+		const columns = columnsToExportFormat(visibleColumns);
 		const filename =
 			selectedReportId === "schedule-export"
 				? `schedule-export-${exportData?.period.name ?? "export"}`
@@ -628,7 +647,7 @@ function ReportsPage() {
 		});
 	}, [
 		sortedRows,
-		currentColumns,
+		visibleColumns,
 		currentReportConfig,
 		periodData?.period?.name,
 		selectedReportId,
@@ -1023,6 +1042,16 @@ function ReportsPage() {
 										<Printer className="h-4 w-4" />
 										Print / PDF
 									</Button>
+									{selectedReportId === "user-attendance" && (
+										<ColumnsButton
+											// The name column always stays visible
+											columns={columnsToExportFormat(currentColumns)
+												.slice(1)
+												.map(({ key, label }) => ({ id: key, label }))}
+											visibility={columnVisibility}
+											onVisibilityChange={setColumnVisibility}
+										/>
+									)}
 								</>
 							)}
 						</div>
@@ -1033,7 +1062,7 @@ function ReportsPage() {
 				{hasGenerated && (
 					<TableContainer>
 						<DataTable
-							columns={currentColumns}
+							columns={visibleColumns}
 							data={filteredReportData}
 							isLoading={isLoading}
 							enableSorting
