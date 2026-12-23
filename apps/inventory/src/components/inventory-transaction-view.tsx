@@ -22,6 +22,8 @@ export type TransactionItem = {
 	sku: string;
 	quantity: number;
 	itemType: "multiple" | "single" | "consumable";
+	thumbnailUrl?: string | null;
+	imageUrl?: string | null;
 };
 
 export function InventoryTransactionView({
@@ -145,6 +147,8 @@ export function InventoryTransactionView({
 									sku,
 									quantity: 1,
 									itemType: item.itemType,
+									thumbnailUrl: item.thumbnailUrl,
+									imageUrl: item.imageUrl,
 								},
 							];
 						});

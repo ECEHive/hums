@@ -1,6 +1,7 @@
 import { Minus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { TransactionItem } from "./inventory-transaction-view";
+import { ItemThumbnail } from "./item-thumbnail";
 
 interface ItemListProps {
 	items: TransactionItem[];
@@ -16,7 +17,8 @@ export function ItemList({
 	mode,
 }: ItemListProps) {
 	return (
-		<div className="border rounded-lg p-4 min-h-[300px] max-h-[400px] overflow-y-auto">
+		// 24rem is the rest of the 90vh dialog, so its buttons stay visible on short screens.
+		<div className="border rounded-lg p-4 min-h-[min(300px,calc(90vh-24rem))] max-h-[min(400px,calc(90vh-24rem))] overflow-y-auto">
 			{items.length === 0 ? (
 				<div className="flex items-center justify-center h-full text-muted-foreground text-lg">
 					{mode === "my_checked_out"
@@ -30,8 +32,15 @@ export function ItemList({
 							key={item.id}
 							className="flex items-center gap-4 p-4 bg-background rounded-lg border"
 						>
-							<div className="flex-1">
-								<p className="font-mono text-xl font-semibold">{item.name}</p>
+							<ItemThumbnail
+								name={item.name}
+								thumbnailUrl={item.thumbnailUrl}
+								imageUrl={item.imageUrl}
+							/>
+							<div className="min-w-0 flex-1">
+								<p className="font-mono text-xl font-semibold break-words">
+									{item.name}
+								</p>
 							</div>
 							{item.itemType === "single" ? (
 								<span className="text-lg text-muted-foreground">
