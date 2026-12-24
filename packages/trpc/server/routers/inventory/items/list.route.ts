@@ -1,3 +1,4 @@
+import { fileUrl } from "@ecehive/features";
 import {
 	type Prisma,
 	Prisma as PrismaNamespace,
@@ -5,6 +6,36 @@ import {
 } from "@ecehive/prisma";
 import z from "zod";
 import type { Context } from "../../../context";
+
+const itemListInclude = {
+	snapshot: true,
+	approvalRoles: {
+		select: { id: true, name: true },
+	},
+	images: {
+		take: 1,
+		orderBy: { position: "asc" },
+		select: { thumbnailFileId: true },
+	},
+	_count: {
+		select: {
+			transactions: true,
+			images: true,
+		},
+	},
+} satisfies Prisma.ItemInclude;
+
+// The list loads every item, so thumbnails are linked (and browser-cached)
+// rather than inlined.
+function withThumbnail<T extends { images: { thumbnailFileId: string }[] }>(
+	item: T,
+): Omit<T, "images"> & { thumbnailUrl: string | null } {
+	const { images, ...rest } = item;
+	return {
+		...rest,
+		thumbnailUrl: images[0] ? fileUrl(images[0].thumbnailFileId) : null,
+	};
+}
 
 export const ZListItemsSchema = z.object({
 	limit: z.number().min(1).max(100).optional(),
@@ -69,17 +100,7 @@ export async function listItemsHandler(options: TListItemsOptions) {
 			orderBy,
 			skip: offset,
 			take: limit,
-			include: {
-				snapshot: true,
-				approvalRoles: {
-					select: { id: true, name: true },
-				},
-				_count: {
-					select: {
-						transactions: true,
-					},
-				},
-			},
+			include: itemListInclude,
 		}),
 		prisma.item.count({ where }),
 	]);
@@ -124,7 +145,7 @@ export async function listItemsHandler(options: TListItemsOptions) {
 		});
 
 		return {
-			items: itemsWithNetQuantity,
+			items: itemsWithNetQuantity.map(withThumbnail),
 			count,
 		};
 	}
@@ -136,7 +157,7 @@ export async function listItemsHandler(options: TListItemsOptions) {
 	}));
 
 	return {
-		items: itemsWithNetQuantity,
+		items: itemsWithNetQuantity.map(withThumbnail),
 		count,
 	};
 }
@@ -222,17 +243,7 @@ async function listLowQuantityItems(options: {
 	const items = await prisma.item.findMany({
 		where: { id: { in: paginatedIds } },
 		orderBy: { createdAt: "desc" },
-		include: {
-			snapshot: true,
-			approvalRoles: {
-				select: { id: true, name: true },
-			},
-			_count: {
-				select: {
-					transactions: true,
-				},
-			},
-		},
+		include: itemListInclude,
 	});
 
 	// Add currentQuantity to each item
@@ -242,7 +253,7 @@ async function listLowQuantityItems(options: {
 	}));
 
 	return {
-		items: itemsWithQuantity,
+		items: itemsWithQuantity.map(withThumbnail),
 		count: totalCount,
 	};
 }

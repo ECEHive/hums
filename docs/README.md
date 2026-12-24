@@ -3,6 +3,7 @@
 ## Installation
 
 - [Docker Deployment](./docker-deployment.md)
+- [File Storage](./file-storage.md)
 
 ## Concepts
 

@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { checkPermissions } from "@/lib/permissions";
+import { ItemImagesEditor } from "./item-images-editor";
 
 const formSchema = z.object({
 	id: z.string().uuid(),
@@ -215,6 +216,13 @@ export function EditDialog({ item, onUpdate }: EditDialogProps): JSX.Element {
 					<SheetTitle>Edit Item</SheetTitle>
 					<SheetDescription>Update item details.</SheetDescription>
 				</SheetHeader>
+				<div className="px-4 sm:px-6 mt-4">
+					<ItemImagesEditor
+						itemId={item.id}
+						itemName={item.name}
+						canEdit={!!canEdit}
+					/>
+				</div>
 				<form
 					id={formId}
 					className="space-y-4 px-4 sm:px-6 mt-4"

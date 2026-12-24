@@ -4,6 +4,7 @@ import { cleanupExpiredCodesJob } from "./jobs/cleanup-expired-codes";
 import { endOldSessionsJob } from "./jobs/end-old-sessions";
 import { sendShiftIssueNoticesJob } from "./jobs/send-shift-issue-notices";
 import { sendSuspensionNoticesJob } from "./jobs/send-suspension-notices";
+import { sweepOrphanedFilesJob } from "./jobs/sweep-orphaned-files";
 import { updateShiftAttendanceJob } from "./jobs/update-shift-attendance";
 
 const logger = getLogger("workers");
@@ -15,6 +16,7 @@ export function start() {
 	sendSuspensionNoticesJob.start();
 	sendShiftIssueNoticesJob.start();
 	autoTurnOffControlPointsJob.start();
+	sweepOrphanedFilesJob.start();
 	logger.info("Background workers initialized", {
 		jobs: [
 			"updateShiftAttendance",
@@ -23,6 +25,7 @@ export function start() {
 			"sendSuspensionNotices",
 			"sendShiftIssueNotices",
 			"autoTurnOffControlPoints",
+			"sweepOrphanedFiles",
 		],
 	});
 }

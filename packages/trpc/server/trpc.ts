@@ -1,4 +1,8 @@
-import { createAuditLogger } from "@ecehive/features";
+import {
+	ConfigRegistry,
+	createAuditLogger,
+	REDACTED_PLACEHOLDER,
+} from "@ecehive/features";
 import { getLogger } from "@ecehive/logger";
 import type { Prisma } from "@ecehive/prisma";
 import { prisma } from "@ecehive/prisma";
@@ -22,6 +26,7 @@ const t = initTRPC.context<Context>().create({
 
 export const router = t.router;
 export const publicProcedure = t.procedure;
+export const createCallerFactory = t.createCallerFactory;
 
 function sanitizeMetadata(value: unknown): unknown {
 	try {
@@ -35,6 +40,38 @@ function sanitizeMetadata(value: unknown): unknown {
 	}
 }
 
+function redactSecretConfigValue(key: unknown, value: unknown): unknown {
+	return typeof key === "string" && ConfigRegistry.isSensitive(key)
+		? REDACTED_PLACEHOLDER
+		: value;
+}
+
+// Keeps config secrets (e.g. storage keys, Slack signing secret) and bulky
+// read-only inputs out of the audit log.
+const auditInputRedactors: Record<string, (input: unknown) => unknown> = {
+	"inventory.items.lookupBySkus": (input) => ({
+		skuCount: ((input as { skus?: unknown[] })?.skus ?? []).length,
+	}),
+	"config.setValue": (input) => {
+		const { key, value, ...rest } = (input ?? {}) as Record<string, unknown>;
+		return { ...rest, key, value: redactSecretConfigValue(key, value) };
+	},
+	"config.setMany": (input) => {
+		const { values, ...rest } = (input ?? {}) as {
+			values?: Record<string, unknown>;
+		};
+		return {
+			...rest,
+			values: Object.fromEntries(
+				Object.entries(values ?? {}).map(([key, value]) => [
+					key,
+					redactSecretConfigValue(key, value),
+				]),
+			),
+		};
+	},
+};
+
 const auditMiddleware = t.middleware(async (opts) => {
 	const rawInput =
 		typeof opts.getRawInput === "function"
@@ -43,8 +80,10 @@ const auditMiddleware = t.middleware(async (opts) => {
 	const result = await opts.next();
 
 	if (opts.type === "mutation" && opts.ctx.audit) {
+		const input = rawInput ?? opts.input ?? null;
+		const redact = auditInputRedactors[opts.path];
 		const metadataPayload = sanitizeMetadata({
-			input: rawInput ?? opts.input ?? null,
+			input: redact ? redact(input) : input,
 		}) as Prisma.JsonValue;
 		const auditMeta = (opts.meta as { auditAction?: string } | undefined)
 			?.auditAction;

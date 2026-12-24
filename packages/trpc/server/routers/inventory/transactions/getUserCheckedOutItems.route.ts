@@ -1,3 +1,4 @@
+import { fileUrl } from "@ecehive/features";
 import { prisma } from "@ecehive/prisma";
 import z from "zod";
 import type { TInventoryProtectedProcedureContext } from "../../../trpc";
@@ -15,12 +16,14 @@ export type TGetUserCheckedOutItemsOptions = {
 	input: TGetUserCheckedOutItemsSchema;
 };
 
-type CheckedOutItem = {
+type CheckedOutItemRow = {
 	id: string;
 	name: string;
 	sku: string;
 	quantity: number;
 	itemType: "multiple" | "single";
+	fileId: string | null;
+	thumbnailFileId: string | null;
 };
 
 /**
@@ -36,15 +39,28 @@ export async function getUserCheckedOutItemsHandler(
 	//
 	// This lets the DB do the work instead of loading all transactions into
 	// memory.
-	const result = await prisma.$queryRaw<CheckedOutItem[]>`
-			SELECT it."itemId", i."name", i."sku", SUM(it.quantity) as quantity, i."itemType"
+	const rows = await prisma.$queryRaw<CheckedOutItemRow[]>`
+			SELECT it."itemId" AS id, i."name", i."sku", SUM(it.quantity) as quantity, i."itemType",
+				img."fileId", img."thumbnailFileId"
 			FROM "InventoryTransaction" it
 			INNER JOIN "Item" i ON it."itemId" = i.id
+			LEFT JOIN LATERAL (
+				SELECT "fileId", "thumbnailFileId" FROM "ItemImage"
+				WHERE "itemId" = i.id
+				ORDER BY "position"
+				LIMIT 1
+			) img ON true
 			WHERE it."userId" = ${userId}
 			AND i."itemType" <> 'consumable'
-			GROUP BY it."itemId", i."name", i."sku", i."itemType"
+			GROUP BY it."itemId", i."name", i."sku", i."itemType", img."fileId", img."thumbnailFileId"
 			HAVING SUM(it.quantity) < 0
 	`;
 
-	return { checkedOutItems: result };
+	return {
+		checkedOutItems: rows.map(({ fileId, thumbnailFileId, ...item }) => ({
+			...item,
+			imageUrl: fileId ? fileUrl(fileId) : null,
+			thumbnailUrl: thumbnailFileId ? fileUrl(thumbnailFileId) : null,
+		})),
+	};
 }

@@ -61,6 +61,19 @@ services:
     networks:
       - hums-network
 
+  # S3-compatible object storage for uploaded files (setup: docs/file-storage.md)
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: hums-garage
+    restart: unless-stopped
+    # Secrets live in garage.toml, not .env: the server loads all of .env.
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
+    networks:
+      - hums-network
+
   # NGINX reverse proxy with client and kiosk static files
   web:
     image: ghcr.io/ecehive/hums-web:latest
@@ -88,4 +101,8 @@ networks:
 
 volumes:
   postgres_data:
+    driver: local
+  garage_meta:
+    driver: local
+  garage_data:
     driver: local

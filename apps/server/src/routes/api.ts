@@ -4,7 +4,9 @@ import { fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import type { FastifyPluginAsync } from "fastify";
 import { brandingRoute } from "./branding";
 import { configRoute } from "./config";
+import { filesRoute } from "./files";
 import { icalRoute } from "./ical";
+import { inventoryImagesRoute } from "./inventory-images";
 
 export const apiRoute: FastifyPluginAsync = async (fastify) => {
 	fastify.get("/", async () => {
@@ -25,6 +27,14 @@ export const apiRoute: FastifyPluginAsync = async (fastify) => {
 
 	fastify.register(icalRoute, {
 		prefix: "/ical",
+	});
+
+	fastify.register(filesRoute, {
+		prefix: "/files",
+	});
+
+	fastify.register(inventoryImagesRoute, {
+		prefix: "/inventory",
 	});
 
 	fastify.get("/trpc", async () => {

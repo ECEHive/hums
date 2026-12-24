@@ -16,4 +16,5 @@ export type ItemRow = {
 	createdAt?: string | null;
 	updatedAt?: string | null;
 	approvalRoles?: { id: number; name: string }[];
+	thumbnailUrl?: string | null;
 };

@@ -1,0 +1,17 @@
+# Garage config for docker-compose.sample.yml. Copy to garage.toml and chmod 600.
+# Setup and key rotation: docs/file-storage.md
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "lmdb"
+replication_factor = 1
+# Single node: RPC only needs to reach itself (the garage CLI runs inside the container).
+rpc_bind_addr = "127.0.0.1:3901"
+rpc_public_addr = "127.0.0.1:3901"
+# openssl rand -hex 32
+rpc_secret = "CHANGEME_64_hex_chars"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+
+# No [admin] section: setup uses the CLI, so the admin API isn't exposed on hums-network.

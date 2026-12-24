@@ -29,6 +29,7 @@ HUMS is deployed as a multi-container application with the following components:
 | `hums-web` | `ghcr.io/ecehive/hums-web` | NGINX serving static files + reverse proxy |
 | `hums-migrate` | `ghcr.io/ecehive/hums-migrate` | One-shot Prisma migration runner |
 | `hums-db` | `pgvector/pgvector:pg16` | PostgreSQL 16 with pgvector extension |
+| `hums-garage` | `dxflrs/garage:v2.6.0` | S3-compatible storage for uploaded files; needs a one-time setup, see [File Storage](./file-storage.md) |
 
 ### Web Application Routes
 

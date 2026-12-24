@@ -5,6 +5,22 @@ import {
 	publicProcedure,
 	router,
 } from "../../trpc";
+import {
+	attachItemImageHandler,
+	ZAttachItemImageSchema,
+} from "./images/attach.route";
+import {
+	deleteItemImageHandler,
+	ZDeleteItemImageSchema,
+} from "./images/delete.route";
+import {
+	listItemImagesHandler,
+	ZListItemImagesSchema,
+} from "./images/list.route";
+import {
+	reorderItemImagesHandler,
+	ZReorderItemImagesSchema,
+} from "./images/reorder.route";
 import { createItemHandler, ZCreateItemSchema } from "./items/create.route";
 import { deleteItemHandler, ZDeleteItemSchema } from "./items/delete.route";
 import { getItemHandler, ZGetItemSchema } from "./items/get.route";
@@ -14,6 +30,10 @@ import {
 } from "./items/getBySku.route";
 import { importCsvHandler, ZImportCsvSchema } from "./items/importCsv.route";
 import { listItemsHandler, ZListItemsSchema } from "./items/list.route";
+import {
+	lookupBySkusHandler,
+	ZLookupBySkusSchema,
+} from "./items/lookupBySkus.route";
 import { updateItemHandler, ZUpdateItemSchema } from "./items/update.route";
 import { scanUserHandler, ZScanUserSchema } from "./scanUser.route";
 import {
@@ -65,6 +85,10 @@ export const inventoryRouter = router({
 		getBySku: publicProcedure
 			.input(ZGetBySkuItemSchema)
 			.query(getBySkuItemHandler),
+		// A mutation only so 5000 SKUs travel in the body, not the URL.
+		lookupBySkus: permissionProtectedProcedure("inventory.items.update")
+			.input(ZLookupBySkusSchema)
+			.mutation(lookupBySkusHandler),
 		create: permissionProtectedProcedure("inventory.items.create")
 			.input(ZCreateItemSchema)
 			.mutation(createItemHandler),
@@ -77,6 +101,26 @@ export const inventoryRouter = router({
 		delete: permissionProtectedProcedure("inventory.items.delete")
 			.input(ZDeleteItemSchema)
 			.mutation(deleteItemHandler),
+	}),
+
+	// Item Images (uploads arrive via POST /api/inventory/items/:itemId/images)
+	images: router({
+		list: publicProcedure
+			.input(ZListItemImagesSchema)
+			.query(listItemImagesHandler),
+		// Lets the upload route reject callers before reading a 10 MB body.
+		canUpload: permissionProtectedProcedure("inventory.items.update").query(
+			() => true,
+		),
+		attach: permissionProtectedProcedure("inventory.items.update")
+			.input(ZAttachItemImageSchema)
+			.mutation(attachItemImageHandler),
+		delete: permissionProtectedProcedure("inventory.items.update")
+			.input(ZDeleteItemImageSchema)
+			.mutation(deleteItemImageHandler),
+		reorder: permissionProtectedProcedure("inventory.items.update")
+			.input(ZReorderItemImagesSchema)
+			.mutation(reorderItemImagesHandler),
 	}),
 
 	// Transactions

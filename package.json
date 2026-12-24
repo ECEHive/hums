@@ -12,7 +12,8 @@
 		"test": "bun --filter './packages/*' --filter './apps/*' test",
 		"typecheck": "bun --filter './packages/*' --filter './apps/*' typecheck",
 		"set-version": "bun scripts/set-package-versions.ts",
-		"reinstall": "bun scripts/reinstall.ts"
+		"reinstall": "bun scripts/reinstall.ts",
+		"storage:init": "bun scripts/dev-storage-init.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.4.4"

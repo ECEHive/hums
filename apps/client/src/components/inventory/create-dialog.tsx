@@ -32,6 +32,10 @@ import {
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { checkPermissions } from "@/lib/permissions";
+import {
+	PendingImagesField,
+	uploadPendingImages,
+} from "./pending-images-field";
 
 const formSchema = z.object({
 	name: z.string().min(1, "Name is required").max(255),
@@ -74,6 +78,7 @@ export function CreateDialog({ onUpdate }: CreateDialogProps): JSX.Element {
 	const [open, setOpen] = useState(false);
 	const [serverError, setServerError] = useState<string | null>(null);
 	const [approvalRoles, setApprovalRoles] = useState<Role[]>([]);
+	const [pendingImages, setPendingImages] = useState<File[]>([]);
 	const queryClient = useQueryClient();
 	const formId = useId();
 
@@ -133,12 +138,21 @@ export function CreateDialog({ onUpdate }: CreateDialogProps): JSX.Element {
 					);
 					return;
 				}
-				await createItemMutation.mutateAsync({
+				const created = await createItemMutation.mutateAsync({
 					...value,
 					approvalRoleIds: approvalRoles.map((r) => r.id),
 				});
+				const images = pendingImages;
 				setOpen(false);
 				onUpdate?.();
+				if (created && images.length > 0) {
+					// Keeps going after the sheet closes; progress shows in a toast.
+					void uploadPendingImages(created.id, created.name, images).then(() =>
+						queryClient.invalidateQueries({
+							queryKey: ["inventory", "items"],
+						}),
+					);
+				}
 			} catch (err) {
 				const message = err instanceof Error ? err.message : String(err);
 				setServerError(message);
@@ -169,12 +183,14 @@ export function CreateDialog({ onUpdate }: CreateDialogProps): JSX.Element {
 					transactionRateLimitPeriod: undefined,
 				});
 				setApprovalRoles([]);
+				setPendingImages([]);
 				return;
 			}
 
 			// On close, clear form to defaults
 			form.reset();
 			setApprovalRoles([]);
+			setPendingImages([]);
 			setServerError(null);
 		},
 		[form],
@@ -184,6 +200,9 @@ export function CreateDialog({ onUpdate }: CreateDialogProps): JSX.Element {
 	const canCreate = user && checkPermissions(user, ["inventory.items.create"]);
 	const canCreateSnapshot =
 		user && checkPermissions(user, ["inventory.snapshots.create"]);
+	// Attaching images is an update, which create-only users can't do.
+	const canAddImages =
+		user && checkPermissions(user, ["inventory.items.update"]);
 
 	return (
 		<Sheet open={open} onOpenChange={handleDialogChange}>
@@ -209,6 +228,13 @@ export function CreateDialog({ onUpdate }: CreateDialogProps): JSX.Element {
 						form.handleSubmit();
 					}}
 				>
+					{canAddImages && (
+						<PendingImagesField
+							files={pendingImages}
+							onChange={setPendingImages}
+						/>
+					)}
+
 					<form.Field name="name">
 						{(field) => (
 							<Field>

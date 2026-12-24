@@ -1,4 +1,4 @@
-import { Prisma, prisma } from "@ecehive/prisma";
+import { deleteItemWithImages, ItemNotFoundError } from "@ecehive/features";
 import { TRPCError } from "@trpc/server";
 import z from "zod";
 import type { TPermissionProtectedProcedureContext } from "../../../trpc";
@@ -15,26 +15,16 @@ export type TDeleteItemOptions = {
 };
 
 export async function deleteItemHandler(options: TDeleteItemOptions) {
-	const { id } = options.input;
-
 	try {
-		await prisma.item.delete({
-			where: { id },
-		});
-
+		await deleteItemWithImages(options.input.id);
 		return { success: true };
 	} catch (error) {
-		// Handle Prisma "record not found" error (P2025)
-		if (
-			error instanceof Prisma.PrismaClientKnownRequestError &&
-			error.code === "P2025"
-		) {
+		if (error instanceof ItemNotFoundError) {
 			throw new TRPCError({
 				code: "NOT_FOUND",
 				message: "Item not found",
 			});
 		}
-		// Re-throw other errors (DB connectivity, constraint violations, etc.)
 		throw error;
 	}
 }
